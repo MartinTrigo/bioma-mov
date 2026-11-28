@@ -671,6 +671,9 @@ input:focus, select:focus { border-color: var(--marca); }
 #tab-semana .sem-titulo + .hint { margin-bottom: 6px; }
 .proy-tabla td small.en-linea { display: inline; }
 .sem-prov-cab td { background: var(--marca-suave); color: var(--marca-oscuro); padding: 6px 8px; }
+.sem-grupo td { background: var(--marca-suave); color: var(--marca-oscuro); padding: 7px 8px;
+  border-top: 10px solid transparent; background-clip: padding-box; }
+.proy-tabla tbody:first-of-type .sem-grupo td { border-top: 0; }
 .sem-prov-cab small.sem-nota { display: block; color: var(--gris); font-style: italic; }
 .sem-chip { font-size: .7rem; border-radius: 999px; padding: 1px 7px; margin-left: 4px; font-weight: 700;
   background: var(--blanco); }

@@ -272,6 +272,12 @@ entrega (tabla en `PLAN.md`, Fase 4.7).
   motivo. **Nunca se adivina.**
 - El stock de un proveedor es un **tope**, no algo a colocar: el miércoles se
   le pide solo lo vendido. Lo que puede sobrar es lo de Tica.
+- **Tica se muestra por grupos (28/11):** Verduras · Frutas · Almacén ·
+  Plantines · Otros (`grupoDeStock`). Manda el tipo elegido al relevar en AMA
+  Producción (Fruta, Elaborado, Plantines); con "En campo"/"Cosechado"/"Otro",
+  la categoría del catálogo; sin producto en el catálogo, Verduras. Sin
+  `STOCK_PROVEEDORES_ID` el bloque de proveedores se oculta (su aviso en
+  rojo parecía una falla).
 
 ## Estado actual
 

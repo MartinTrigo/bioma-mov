@@ -132,7 +132,7 @@ function ticaPorCultivo(tica, jueves) {
   (tica && tica.vigente || []).forEach(o => {
     const k = clave(o.cultivo) + '|' + clave(o.variedad);
     const g = grupos[k] || (grupos[k] = { cultivo: o.cultivo, variedad: o.variedad || '', kg: 0,
-      unidades: {}, lugares: 0, disponible: o.disponible || o.fecha, sinKg: false });
+      unidades: {}, lugares: 0, disponible: o.disponible || o.fecha, sinKg: false, tipo: o.tipo || '' });
     g.lugares++;
     if (num(o.kg) > 0) g.kg += num(o.kg);
     else if (num(o.cantidad) > 0) {
@@ -142,6 +142,22 @@ function ticaPorCultivo(tica, jueves) {
     if ((o.disponible || '') < g.disponible) g.disponible = o.disponible;
   });
   return Object.values(grupos).map(g => ({ ...g, ahora: !jueves || g.disponible <= jueves }));
+}
+
+/* Los grupos en que se muestra lo de Tica (28/11), en este orden. Manda el
+   tipo que se eligió al relevar en AMA Producción (Fruta, Elaborado,
+   Plantines); si es "En campo", "Cosechado" u "Otro", la categoría del
+   catálogo de acá; y si el producto no está en el catálogo, Verduras. */
+const GRUPOS_SEMANA = ['Verduras', 'Frutas', 'Almacén', 'Plantines', 'Otros'];
+const GRUPO_DE_TIPO = { fruta: 'Frutas', elaborado: 'Almacén', plantines: 'Plantines' };
+const GRUPO_DE_CATEGORIA = { hortaliza: 'Verduras', fruta: 'Frutas', congelado: 'Almacén',
+  elaborado: 'Almacén', animal: 'Almacén', bioinsumo: 'Almacén', 'bolsón': 'Otros', otro: 'Otros' };
+
+function grupoDeStock(g) {
+  if (GRUPO_DE_TIPO[clave(g.tipo)]) return GRUPO_DE_TIPO[clave(g.tipo)];
+  if (/^plant[ií]n/i.test(g.cultivo || '')) return 'Plantines';
+  if (g.producto) return GRUPO_DE_CATEGORIA[categoriaDe(g.producto)] || 'Otros';
+  return 'Verduras';
 }
 
 /* ================= Dibujo ================= */
@@ -200,8 +216,10 @@ function renderSemana() {
       if (g.sinKg && p && clave(p.unidad) !== 'kg') {
         Object.values(g.unidades).forEach(n => { venta += n * precioDe(p, lista); });
       }
-      return { ...g, producto: p, venta: Math.round(venta), motivo: p ? '' : 'no está en Productos' };
-    }).sort((a, b) => (b.ahora - a.ahora) || (b.venta - a.venta) || (b.kg - a.kg));
+      const fila = { ...g, producto: p, venta: Math.round(venta), motivo: p ? '' : 'no está en Productos' };
+      fila.grupo = grupoDeStock(fila);
+      return fila;
+    }).sort((a, b) => (b.venta - a.venta) || (b.kg - a.kg) || String(a.cultivo).localeCompare(b.cultivo, 'es'));
     const ahora = filas.filter(f => f.ahora), despues = filas.filter(f => !f.ahora);
     ticaVenta = ahora.reduce((a, f) => a + f.venta, 0);
     ticaKg = ahora.reduce((a, f) => a + f.kg, 0);
@@ -213,14 +231,23 @@ function renderSemana() {
           .concat(Object.entries(f.unidades).map(([u, n]) => `${cant(n)} ${esc(u)}`)).filter(Boolean).join('<br>')}</td>
         <td class="n"><b>${f.venta ? fmt(f.venta) : '—'}</b></td>
       </tr>`;
+    // Un bloque por grupo (Verduras, Frutas, Almacén…), con su subtotal.
+    const porGrupo = lista => GRUPOS_SEMANA.map(nombre => {
+      const del = lista.filter(f => f.grupo === nombre);
+      if (!del.length) return '';
+      const kgG = del.reduce((a, f) => a + f.kg, 0), ventaG = del.reduce((a, f) => a + f.venta, 0);
+      return `<tbody><tr class="sem-grupo"><td><b>${nombre}</b> <small class="en-linea">${del.length}</small></td>
+          <td class="n">${kgG ? kg(kgG) + ' kg' : ''}</td><td class="n"><b>${ventaG ? fmt(ventaG) : ''}</b></td></tr>
+        ${del.map(renglon).join('')}</tbody>`;
+    }).join('');
     ticaHtml = filas.length ? `
       <div class="proy-scroll"><table class="proy-tabla">
         <thead><tr><th>Cultivo</th><th class="n">Hay</th><th class="n">Venta posible</th></tr></thead>
-        <tbody>${ahora.map(renglon).join('') ||
-          '<tr><td colspan="3" class="empty">Nada listo para esta semana.</td></tr>'}</tbody>
+        ${porGrupo(ahora) ||
+          '<tbody><tr><td colspan="3" class="empty">Nada listo para esta semana.</td></tr></tbody>'}
       </table></div>
       ${despues.length ? `<details class="sem-despues"><summary>${despues.length} cultivo(s) todavía no están para el jueves ${diaCorto(jueves)}</summary>
-        <div class="proy-scroll"><table class="proy-tabla"><tbody>${despues.map(renglon).join('')}</tbody></table></div></details>` : ''}`
+        <div class="proy-scroll"><table class="proy-tabla">${porGrupo(despues)}</table></div></details>` : ''}`
       : '<p class="empty">AMA Producción no tiene stock relevado de Tica.</p>';
   }
 
@@ -267,6 +294,10 @@ function renderSemana() {
         ${bloques}</table></div>` : '<p class="empty">Nati todavía no cargó ningún proveedor esta semana.</p>'}`;
   }
 
+  /* Sin planilla de proveedores conectada (se descartó el 10/11) el bloque no
+     dice nada útil y su aviso en rojo parecía una falla: se oculta. Cualquier
+     otro error de proveedores sí se muestra. */
+  const sinProveedores = /^Falta conectar la planilla de proveedores/.test(r.proveedoresError || '');
   const nombreLista = listaPorClave(lista).nombre;
   cont.innerHTML = `
     <div class="kpis">
@@ -274,17 +305,17 @@ function renderSemana() {
         <span class="kpi-val">${fmt(ticaVenta + provVenta)}</span></div>
       <div class="kpi kpi-bal"><span class="kpi-label">Tica, listo para el jueves</span>
         <span class="kpi-val">${kg(ticaKg)} kg</span></div>
-      <div class="kpi ${faltan.length ? 'kpi-debt' : ''}"><span class="kpi-label">Proveedores consultados</span>
+      ${sinProveedores ? '' : `<div class="kpi ${faltan.length ? 'kpi-debt' : ''}"><span class="kpi-label">Proveedores consultados</span>
         <span class="kpi-val">${consultados} de ${total}</span></div>
       <div class="kpi kpi-out"><span class="kpi-label">Si se vende todo, a proveedores</span>
-        <span class="kpi-val">${fmt(provCosto)}</span></div>
+        <span class="kpi-val">${fmt(provCosto)}</span></div>`}
     </div>
     <h3 class="sem-titulo">Tica · lo propio</h3>
     <p class="hint">Lo que puede sobrar: el bolsón arranca por acá.</p>
     ${ticaHtml}
-    <h3 class="sem-titulo">Proveedores · ${ofrecidos} producto(s)</h3>
+    ${sinProveedores ? '' : `<h3 class="sem-titulo">Proveedores · ${ofrecidos} producto(s)</h3>
     <p class="hint">Es un tope para publicar: el miércoles se les pide solo lo vendido.</p>
-    ${provHtml}
+    ${provHtml}`}
     <p class="hint proy-nota">
       Precios de venta de la lista <b>${esc(nombreLista)}</b> (Productos), pasados a la presentación
       que ofrece cada uno. Lo que no está en Productos o no se puede comparar queda sin precio y lo dice.
