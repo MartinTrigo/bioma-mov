@@ -132,8 +132,18 @@ function ticaPorCultivo(tica, jueves) {
   (tica && tica.vigente || []).forEach(o => {
     const k = clave(o.cultivo) + '|' + clave(o.variedad);
     const g = grupos[k] || (grupos[k] = { cultivo: o.cultivo, variedad: o.variedad || '', kg: 0,
-      unidades: {}, lugares: 0, disponible: o.disponible || o.fecha, sinKg: false, tipo: o.tipo || '' });
+      unidades: {}, lugares: 0, disponible: o.disponible || o.fecha, sinKg: false, tipo: o.tipo || '',
+      detalle: {} });
     g.lugares++;
+    /* Cómo se relevó, tal cual (28/11): "40 atados de 350 g", no solo los kg.
+       Se suma por formato y peso por unidad: dos bancales con atados del mismo
+       peso dan una sola línea; con pesos distintos, una cada uno. */
+    const sinCantidad = !(num(o.cantidad) > 0) && num(o.kg) > 0;   // solo los kg: una línea en kg
+    if (num(o.cantidad) > 0 || sinCantidad) {
+      const f = sinCantidad ? 'kg' : (o.formato || 'unidad'), peso = sinCantidad ? 0 : num(o.peso_unidad) || 0;
+      const d = g.detalle[clave(f) + '|' + peso] || (g.detalle[clave(f) + '|' + peso] = { formato: f, peso, cantidad: 0 });
+      d.cantidad += sinCantidad ? num(o.kg) : num(o.cantidad);
+    }
     if (num(o.kg) > 0) g.kg += num(o.kg);
     else if (num(o.cantidad) > 0) {
       g.sinKg = true;
@@ -142,6 +152,29 @@ function ticaPorCultivo(tica, jueves) {
     if ((o.disponible || '') < g.disponible) g.disponible = o.disponible;
   });
   return Object.values(grupos).map(g => ({ ...g, ahora: !jueves || g.disponible <= jueves }));
+}
+
+// "atado" → "atados", "unidad" → "unidades"; uno solo queda en singular.
+function plural(palabra, n) {
+  if (n === 1 || !palabra || /s$/i.test(palabra) || clave(palabra) === 'kg') return palabra;
+  return /[aeiouáéíóú]$/i.test(palabra) ? palabra + 's' : palabra + 'es';
+}
+// 0,35 → "350 g"; 1,5 → "1,5 kg".
+function pesoTexto(kg) {
+  return kg < 1 ? `${Math.round(kg * 1000)} g`
+    : `${kg.toLocaleString('es-AR', { maximumFractionDigits: 2 })} kg`;
+}
+// Las líneas de "Hay" de un cultivo: cómo se relevó y, si se sabe, los kg.
+function hayTexto(g) {
+  const cant = n => Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+  const detalle = Object.values(g.detalle).sort((a, b) => b.cantidad - a.cantidad);
+  const lineas = detalle.map(d => clave(d.formato) === 'kg' ? `${cant(d.cantidad)} kg`
+    : `${cant(d.cantidad)} ${esc(plural(d.formato, d.cantidad))}${d.peso ? ` <small class="en-linea">de ${pesoTexto(d.peso)}</small>` : ''}`);
+  const kgTotal = g.kg.toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' kg';
+  // El total en kg, si hay algo contado (atados, unidades) que se pueda pasar a kg.
+  if (g.kg && detalle.some(d => clave(d.formato) !== 'kg')) lineas.push(`<small>= ${kgTotal}</small>`);
+  if (!lineas.length && g.kg) lineas.push(kgTotal);
+  return lineas.join('<br>');
 }
 
 /* Los grupos en que se muestra lo de Tica (28/11), en este orden. Manda el
@@ -210,12 +243,16 @@ function renderSemana() {
     const filas = ticaPorCultivo(r.tica, jueves).map(g => {
       const p = productoParaCultivo(g.cultivo);
       const pk = precioPorKg(p, lista);
+      /* Línea por línea de lo relevado: lo que tiene kg, por su precio por kg;
+         lo contado sin kg (o sin precio por kg), por unidad si el producto se
+         vende así. Antes, una lechuga relevada en unidades con peso quedaba
+         sin precio cuando el catálogo la vende por unidad sin decir su peso. */
       let venta = 0;
-      if (g.kg && pk.valor) venta += g.kg * pk.valor;
-      // Lo que se relevó contado (lechugas, atados): por unidad si el producto se vende así.
-      if (g.sinKg && p && clave(p.unidad) !== 'kg') {
-        Object.values(g.unidades).forEach(n => { venta += n * precioDe(p, lista); });
-      }
+      Object.values(g.detalle).forEach(d => {
+        const kgLinea = clave(d.formato) === 'kg' ? d.cantidad : d.peso * d.cantidad;
+        if (kgLinea && pk.valor) venta += kgLinea * pk.valor;
+        else if (clave(d.formato) !== 'kg' && p && clave(p.unidad) !== 'kg') venta += d.cantidad * precioDe(p, lista);
+      });
       const fila = { ...g, producto: p, venta: Math.round(venta), motivo: p ? '' : 'no está en Productos' };
       fila.grupo = grupoDeStock(fila);
       return fila;
@@ -227,8 +264,7 @@ function renderSemana() {
         <td><b>${esc(f.cultivo)}</b>${f.variedad ? ` <small class="en-linea">${esc(f.variedad)}</small>` : ''}
           <small>${f.lugares} ${f.lugares === 1 ? 'lugar' : 'lugares'}${f.disponible > semana ? ` · desde el ${diaCorto(f.disponible)}` : ''}</small>
           ${f.motivo ? `<small class="motivo">${esc(f.motivo)}</small>` : ''}</td>
-        <td class="n">${[f.kg ? kg(f.kg) + ' kg' : '']
-          .concat(Object.entries(f.unidades).map(([u, n]) => `${cant(n)} ${esc(u)}`)).filter(Boolean).join('<br>')}</td>
+        <td class="n">${hayTexto(f)}</td>
         <td class="n"><b>${f.venta ? fmt(f.venta) : '—'}</b></td>
       </tr>`;
     // Un bloque por grupo (Verduras, Frutas, Almacén…), con su subtotal.
