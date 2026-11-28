@@ -90,8 +90,9 @@ js/ventas.js        ventas por producto y punto de venta
 js/ventas-importar.js  importar la descarga de la tienda virtual
 js/resumen.js       resumen mensual
 js/proyeccion.js    lo planificado en AMA Producción × los precios de acá
-js/semana.js        el stock del viernes: Tica (AMA Producción) + lo que Nati
-                    relevó de los proveedores, con precios de venta (Fase 4.7)
+js/semana.js        el stock del viernes: Tica (AMA Producción), con precios
+                    de venta (Fase 4.7). El bloque de proveedores no tiene
+                    fuente: la planilla de Nati se descartó el 10/11
 js/pagos.js         pestaña Pagos: la cuenta de cada trabajador y registrar
                     sus pagos (se guardan como egresos de sueldos)
 js/respaldo.js      exportar / importar
@@ -101,9 +102,8 @@ apps-script/Cuentas.gs  endpoint SOLO LECTURA de cuentas de trabajadores,
                         proyecto de Apps Script APARTE (ver CUENTAS.md)
 apps-script/Economia.gs endpoint SOLO LECTURA del resumen económico,
                         otro proyecto APARTE (ver ECONOMIA.md)
-apps-script/stock-proveedores/  la planilla de Nati: StockProveedores.gs +
-                        Pagina.html, proyecto DENTRO de esa planilla (no de
-                        bioma-db). Ver su LEEME.md
+apps-script/stock-proveedores/  DESCARTADO (10/11): la planilla de Nati para
+                        proveedores no se hace. Código sin usar
 ```
 
 Los scripts se cargan en ese orden con `<script>` clásicos; no son módulos ES.
@@ -207,6 +207,13 @@ arriba) con cuatro columnas: producto, precio por kg, presentación y precio.
   los filtros que haya en pantalla.
 - `publico` necesita el script en API 10: contra uno anterior el campo no se
   deja editar, porque la sincronización lo borraría.
+- **La hoja `productos` va agrupada por categoría** (esquema v15, 28/11): en
+  el orden de `CATEGORIAS` y por nombre dentro de cada una, con un color por
+  categoría (formato condicional, `formatoCategorias_`) y los inactivos en
+  gris. Sin filas de título: el script las leería como productos. Las
+  columnas no se mueven nunca (se leen por posición). Se reordena cuando la
+  app cambia un producto, o a mano con el menú **AMA → Ordenar productos por
+  categoría** de la planilla. A la app el orden no le importa.
 
 ## El esquema de la planilla
 
@@ -252,6 +259,8 @@ La pestaña para armar la oferta. La semana se nombra por su **viernes**
 martes cierra · miércoles cosecha y pedido a proveedores · jueves flete y
 entrega (tabla en `PLAN.md`, Fase 4.7).
 
+- **10/11: la planilla de proveedores de Nati se descartó** (dejó de ocuparse
+  de proveedores). Lo de proveedores de abajo queda en el código sin fuente.
 - Lo trae `Code.gs` (action `semana`, antes del candado): **proveedores** de la
   planilla de Nati por `openById` y **Tica** de AMA Producción por
   `UrlFetchApp` (`?stockcomercial=1`, la clave de la proyección). Cada lado

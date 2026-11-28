@@ -145,7 +145,7 @@ async function cargar(ruta) {
 
 (async () => {
   try {
-    PROPS.esquema = 'v14';   // planilla ya migrada: asegurarEsquema_ no rehace nada
+    PROPS.esquema = 'v15';   // planilla ya migrada: asegurarEsquema_ no rehace nada
     // 1) El código anterior, si está (solo para comparar; no se publica).
     let antes = null;
     try {
@@ -321,7 +321,7 @@ async function cargar(ruta) {
       sincronizarCon(pedido());
       igual('pagos: la migración suma las columnas a egresos y crea las hojas pagos y cuentas',
         [PLANILLA.hojas.egresos.datos[0].slice(7), !!PLANILLA.hojas.pagos, !!PLANILLA.hojas.cuentas, PROPS.esquema],
-        [['medio de pago', 'horas hasta'], true, true, 'v14']);
+        [['medio de pago', 'horas hasta'], true, true, 'v15']);
       const segunda = sincronizarCon(pedido());
       igual('pagos: migrada, la sincronización siguiente no escribe nada', segunda.escrituras, 0);
 
@@ -348,7 +348,61 @@ async function cargar(ruta) {
       nuevaPlanilla(conHoras());
       sincronizarCon(pedido({ movimientos: [{ id: 'e10', tipo: 'egreso', fecha: '2026-10-06', concepto: 'semillas', monto: 900, obs: '', persona: '', mod: 900 }] }));
       igual('pagos: un egreso de semillas no aparece en la hoja pagos', PLANILLA.hojas.pagos.datos.length, 1);
+      PROPS.esquema = 'v15';
+    }
+
+    {
+      /* 28/11: la hoja productos agrupada por categoría (en el orden de
+         CATEGORIAS) y por nombre dentro de cada una, con un color por grupo.
+         Solo cambia cómo se ve: la app tiene que recibir exactamente lo mismo. */
+      const cab = planillaBase().productos[0];
+      const mezclados = () => {
+        const p = planillaBase();
+        p.productos = [cab.concat(['mi nota']),
+          ['p1', 'Miel', 'frasco', '500 g', 9000, '', '', '', true, 100, 'elaborado', '0123', '', 'nota miel'],
+          ['p2', 'Zapallo', 'kg', '', 2000, '', '', '', 'NO', 100, 'hortaliza', '', '', ''],
+          ['p3', 'Frutilla', 'kg', '', 8000, '', '', '', true, 100, 'Fruta', '', '', ''],
+          ['p4', 'Cosa rara', 'kg', '', 1, '', '', '', true, 100, 'inventada', '', '', ''],
+          ['p5', 'Acelga', 'kg', '', 3000, '', '', '', true, 100, '', '', '', 'nota acelga']];
+        return p;
+      };
+      const ordenEsperado = ['p5', 'p2', 'p3', 'p1', 'p4'];   // hortaliza (vacía = hortaliza) · fruta · elaborado · desconocida
+
+      // Lo que recibe la app, con la hoja desordenada (el código de antes).
+      nuevaPlanilla(mezclados());
+      const antesR = sincronizarCon(pedido()).r;
+
+      // La migración v15 ordena y pone los colores, una sola vez.
       PROPS.esquema = 'v14';
+      nuevaPlanilla(mezclados());
+      PLANILLA.hojas.productos.bandas = [{}];
+      const r1 = sincronizarCon(pedido());
+      const hp = PLANILLA.hojas.productos;
+      igual('productos v15: la hoja queda por categoría y por nombre', hp.datos.slice(1).map((f) => f[0]), ordenEsperado);
+      igual('productos v15: el SKU "0123" sigue siendo texto y la nota sigue con su producto',
+        [hp.datos.find((f) => f[0] === 'p1')[11], hp.datos.find((f) => f[0] === 'p1')[13], hp.datos.find((f) => f[0] === 'p5')[13]],
+        ['0123', 'nota miel', 'nota acelga']);
+      igual('productos v15: no queda la columna de ayuda', hp.datos.every((f) => vacio(f[14])), true);
+      igual('productos v15: la app recibe exactamente lo mismo que con la hoja desordenada',
+        respuestaComparable(r1.r), respuestaComparable(antesR));
+      igual('productos v15: se sacan las bandas y quedan 3 reglas por categoría',
+        [(hp.bandas || []).length, hp.reglas.length], [0, Object.keys(COLOR_CATEGORIA).length * 3]);
+      igual('productos v15: queda anotada la versión', PROPS.esquema, 'v15');
+      igual('productos v15: la sincronización siguiente no escribe nada', sincronizarCon(pedido()).escrituras, 0);
+
+      // Una regla que puso otra persona se conserva al rehacer el formato.
+      hp.reglas.push({ getBooleanCondition: () => ({ getCriteriaValues: () => ['=$E2>10000'] }) });
+      formatoCategorias_();
+      igual('productos: el formato rehecho conserva la regla ajena y no duplica las propias',
+        hp.reglas.length, Object.keys(COLOR_CATEGORIA).length * 3 + 1);
+
+      // Un producto nuevo desde la app entra en su grupo.
+      sincronizarCon(pedido({ productos: [{ id: 'p6', nombre: 'Arándano', unidad: 'kg', presentacion: '', chacra: 12000,
+        comarca: '', bariloche: '', verduleria: '', activo: true, mod: 500, categoria: 'fruta', sku: '', publico: '' }] }));
+      igual('productos: uno nuevo desde la app queda en su categoría', hp.datos.slice(1).map((f) => f[0]),
+        ['p5', 'p2', 'p6', 'p3', 'p1', 'p4']);
+      igual('productos: la categoría desconocida no se toca (la app la recibe igual)',
+        r1.r.productos.find((x) => x.id === 'p4').categoria, 'inventada');
     }
 
     {

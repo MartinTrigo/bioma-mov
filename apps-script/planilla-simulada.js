@@ -36,6 +36,12 @@ class Hoja {
   newChart() { const b = { setChartType: () => b, addRange: () => b, setPosition: () => b, setOption: () => b, build: () => ({}) }; return b; }
   setTabColor() { return this; } setFrozenRows() { return this; } setColumnWidth() { return this; }
   setRowHeight() { return this; } hideSheet() { return this; } clear() { ESCRITURAS++; this.datos = []; }
+  hideColumns() { return this; }
+  getMaxColumns() { return 26; } insertColumnAfter() { return this; }
+  // Bandas y formato condicional: se guardan para que las pruebas los miren.
+  getBandings() { return (this.bandas || []).map((b) => ({ remove: () => { this.bandas = this.bandas.filter((x) => x !== b); } })); }
+  getConditionalFormatRules() { return (this.reglas || []).slice(); }
+  setConditionalFormatRules(r) { this.reglas = r.slice(); return this; }
   celda(f, c) { return ((this.datos[f - 1] || [])[c - 1]); }
   poner(f, c, v) { while (this.datos.length < f) this.datos.push([]); const fila = this.datos[f - 1]; while (fila.length < c) fila.push(''); fila[c - 1] = v; }
 }
@@ -103,6 +109,23 @@ window.SpreadsheetApp = {
   }),
 };
 window.SpreadsheetApp.getActiveSpreadsheet = window.SpreadsheetApp.getActive;
+// Constructores de validaciones y de formato condicional: anotan lo que se pide.
+window.SpreadsheetApp.newDataValidation = () => {
+  const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b;
+};
+window.SpreadsheetApp.newConditionalFormatRule = () => {
+  const r = { formula: '', formato: {}, rangos: [] };
+  const b = {
+    whenFormulaSatisfied: (f) => { r.formula = f; return b; },
+    setBackground: (c) => { r.formato.fondo = c; return b; },
+    setFontColor: (c) => { r.formato.letra = c; return b; },
+    setBold: (x) => { r.formato.negrita = x; return b; },
+    setItalic: (x) => { r.formato.cursiva = x; return b; },
+    setRanges: (x) => { r.rangos = x; return b; },
+    build: () => Object.assign(r, { getBooleanCondition: () => ({ getCriteriaValues: () => [r.formula] }) }),
+  };
+  return b;
+};
 window.PropertiesService = {
   getDocumentProperties: () => ({ getProperty: (k) => PROPS[k] ?? null, setProperty: (k, v) => { PROPS[k] = v; }, deleteProperty: (k) => { delete PROPS[k]; } }),
   getScriptProperties: () => ({ getProperty: () => null }),

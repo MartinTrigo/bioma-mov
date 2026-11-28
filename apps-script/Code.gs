@@ -513,6 +513,7 @@ function filaVigente_(h, filaEsperada, id) {
 function ordenarHoja_(h, nombre) {
   var n = h.getLastRow();
   if (n < 3) return;
+  if (nombre === 'productos') return ordenarProductos_(h);
   var cols = COLUMNAS[nombre];
   var clave = cols.indexOf(nombre === 'productos' ? 'nombre' : 'fecha') + 1;
   if (clave < 1) return;
@@ -520,6 +521,121 @@ function ordenarHoja_(h, nombre) {
   var iMod = cols.indexOf('mod') + 1;
   if (iMod > 0) orden.push({ column: iMod, ascending: true });
   h.getRange(2, 1, n - 1, Math.max(h.getLastColumn(), cols.length)).sort(orden);
+}
+
+/* Productos (28/11): agrupados por categoría, en el orden de CATEGORIAS
+   (hortalizas, frutas, congelados…), y dentro de cada una por nombre. La
+   planilla ordena solo alfabéticamente, así que se escribe un número de
+   orden en una columna de ayuda a la derecha, se ordena con ella y se borra.
+   No se reescriben los valores con setValues: eso convertiría un SKU "0123"
+   en el número 123. A la app el orden no le importa (la firma no depende de
+   él y la respuesta va por nombre): es solo para leer la hoja. */
+function ordenarProductos_(h) {
+  var n = h.getLastRow();
+  if (n < 3) return;
+  var cols = COLUMNAS.productos;
+  var ancho = Math.max(h.getLastColumn(), cols.length);
+  var iCat = cols.indexOf('categoria');
+  var cats = h.getRange(2, iCat + 1, n - 1, 1).getValues();
+  var claves = cats.map(function (c) {
+    var k = categoriaDe_(c[0]);
+    var i = CATEGORIAS.indexOf(k);
+    return [i < 0 ? CATEGORIAS.length + 1 : i + 1];   // las que no se reconocen, al final
+  });
+  if (ancho + 1 > h.getMaxColumns()) h.insertColumnAfter(ancho);
+  var ayuda = h.getRange(2, ancho + 1, n - 1, 1);
+  ayuda.setValues(claves);
+  h.getRange(2, 1, n - 1, ancho + 1).sort([
+    { column: ancho + 1, ascending: true },
+    { column: cols.indexOf('nombre') + 1, ascending: true },
+    { column: cols.indexOf('mod') + 1, ascending: true }
+  ]);
+  ayuda.clearContent();
+}
+
+// La categoría como la lee la app (leerProductos_): vacía = hortaliza.
+function categoriaDe_(v) {
+  return String(v || '').trim().toLowerCase() || 'hortaliza';
+}
+
+/* El color de cada categoría en la hoja productos: el claro pinta el renglón,
+   el fuerte marca la celda de categoría donde empieza cada grupo. */
+var COLOR_CATEGORIA = {
+  'hortaliza': ['#e7efe3', '#c4dab9'],
+  'fruta':     ['#f6e3e3', '#e6bcbc'],
+  'congelado': ['#e2edf6', '#bcd3ea'],
+  'elaborado': ['#f3ead9', '#e2cca1'],
+  'bioinsumo': ['#e0f0ec', '#b6dbd0'],
+  'animal':    ['#ece6f3', '#cfc2e3'],
+  'bolsón':    ['#f8f1d2', '#eadb93'],
+  'otro':      ['#eeeeee', '#d4d4d4']
+};
+var MARCA_FORMATO_ = 'ama-categoria'; // para reconocer las reglas propias
+
+/* Formato condicional de la hoja productos: cada categoría con su color, la
+   primera fila de cada grupo con la categoría resaltada, y los inactivos en
+   gris. Es formato condicional y no color fijo para que siga a cada producto
+   cuando la hoja se reordena o alguien le cambia la categoría a mano. Las
+   reglas que haya puesto otra persona se conservan. */
+function formatoCategorias_() {
+  var h = hoja_('productos');
+  var cols = COLUMNAS.productos;
+  var n = cols.length;
+  var filas = Math.max(h.getMaxRows() - 1, 1);
+  var letra = function (campo) { return String.fromCharCode(65 + cols.indexOf(campo)); };
+  var B = letra('nombre'), I = letra('activo'), K = letra('categoria');
+  var cat = 'LOWER(TRIM($' + K + '2))';
+  var marca = 'N("' + MARCA_FORMATO_ + '")=0';
+  var inactivo = 'AND($' + I + '2<>"",OR($' + I + '2=FALSE,REGEXMATCH(LOWER(TRIM($' + I +
+    '2&"")),"^(no|false|0|inactivo)$")))';
+  var renglon = h.getRange(2, 1, filas, n);
+  var celdaCat = h.getRange(2, cols.indexOf('categoria') + 1, filas, 1);
+
+  // Las bandas alternadas de antes taparían los colores: se sacan.
+  h.getBandings().forEach(function (b) { b.remove(); });
+
+  var reglas = [];
+  Object.keys(COLOR_CATEGORIA).forEach(function (c) {
+    var es = c === 'hortaliza' ? 'OR(' + cat + '="hortaliza",' + cat + '="")' : cat + '="' + c + '"';
+    var base = 'AND(' + marca + ',$' + B + '2<>"",' + es;
+    var claro = COLOR_CATEGORIA[c][0], fuerte = COLOR_CATEGORIA[c][1];
+    reglas.push(SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=' + base + ',' + cat + '<>LOWER(TRIM($' + K + '1)))')
+      .setBackground(fuerte).setBold(true).setRanges([celdaCat]).build());
+    reglas.push(SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=' + base + ',' + inactivo + ')')
+      .setBackground(claro).setFontColor('#999999').setItalic(true).setRanges([renglon]).build());
+    reglas.push(SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=' + base + ')')
+      .setBackground(claro).setRanges([renglon]).build());
+  });
+
+  var ajenas = h.getConditionalFormatRules().filter(function (r) {
+    var cond = r.getBooleanCondition && r.getBooleanCondition();
+    var valores = cond ? cond.getCriteriaValues() : [];
+    return !valores.some(function (v) { return String(v).indexOf(MARCA_FORMATO_) >= 0; });
+  });
+  h.setConditionalFormatRules(reglas.concat(ajenas));
+}
+
+/* Menú en la planilla: para reordenar después de cambiarle la categoría a
+   un producto a mano (el script reordena solo cuando la app cambia algo). */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('AMA')
+    .addItem('Ordenar productos por categoría', 'menuOrdenarProductos')
+    .addToUi();
+}
+
+function menuOrdenarProductos() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ordenarProductos_(hoja_('productos'));
+    formatoCategorias_();
+    SpreadsheetApp.getActive().toast('Productos ordenados por categoría.');
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // Las tumbas nuevas, al final de la hoja oculta: las que ya estaban no se tocan.
@@ -886,6 +1002,13 @@ function asegurarEsquema_() {
     escribirCuentasYPagos_();
     props.setProperty('esquema', 'v14');
   }
+  /* v15 (28/11): la hoja productos agrupada por categoría, cada grupo con su
+     color. Solo cambia cómo se ve la hoja: la app no depende del orden. */
+  if (n < 15) {
+    estilizarProductos_();
+    ordenarProductos_(hoja_('productos'));
+    props.setProperty('esquema', 'v15');
+  }
   /* Reparación de los efectos de una versión vieja del script (hoja
      "movimientos" recreada, conceptos vueltos al formato tipo|nombre).
      Corría en CADA petición y es cara: ahora solo si hay algo que reparar,
@@ -1096,12 +1219,8 @@ function estilizarProductos_() {
     .setBackground(COLOR.verde).setFontColor(COLOR.blanco)
     .setFontWeight('bold').setFontSize(11);
 
-  if (h.getBandings().length === 0) {
-    h.getRange(1, 1, 500, n).applyRowBanding()
-      .setHeaderRowColor(COLOR.verde)
-      .setFirstRowColor(COLOR.blanco)
-      .setSecondRowColor(COLOR.verdeClaro);
-  }
+  // Los colores van por categoría (formatoCategorias_), no en bandas alternadas.
+  formatoCategorias_();
 
   var iChacra = cols.indexOf('chacra') + 1;
   h.getRange(2, iChacra, 499, 4).setNumberFormat('"$"#,##0'); // chacra + los 3 fijos

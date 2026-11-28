@@ -8,17 +8,25 @@ y **qué depende de qué**.
 
 # Lo próximo · al 31/10/2026
 
-## Comercialización semanal (Fase 4.7) — etapa 1 hecha el 31/10, falta instalar
+## Hoja productos por categoría (28/11) — falta instalar
 
-**Estado al 31/10:** la etapa 1 está hecha y probada con datos simulados
-(`apps-script/stock-proveedores/pruebas.html` y `pruebas-servidor.html`, todo
-en verde). La planilla de Nati ya existe en Drive. **Falta que Martín instale
-los tres scripts** (pasos en `apps-script/stock-proveedores/LEEME.md`):
-el de la planilla de Nati (y pasarle el enlace), `Code.gs` de bioma-db con
-`STOCK_PROVEEDORES_ID`, y `Code.gs` de AMA Producción. Después, mirar con el
-primer viernes de verdad: que los nombres de Productos crucen con el catálogo
-(lo que no, sale «no está en Productos») y si a Nati la página le resulta
-cómoda.
+Hecho y probado con la planilla simulada (66 pruebas en verde). **Falta que
+Martín pegue el `Code.gs` nuevo en el editor de bioma-db, guarde y haga Nueva
+versión.** En la primera sincronización (esquema v15) la hoja `productos`
+queda ordenada por categoría y pintada. Mirarla en la planilla de verdad: los
+colores son formato condicional y no se pudieron ver en la simulación. El
+menú **AMA** aparece al volver a abrir la planilla.
+
+## Comercialización semanal (Fase 4.7) — etapa 1 hecha el 31/10
+
+**10/11: la planilla de proveedores NO se hace.** Nati dejó de ocuparse de
+los proveedores. La pestaña Semana queda con el stock de Tica (AMA
+Producción, `?stockcomercial=1`, implementado y verificado el 10/11). La
+parte de proveedores (`apps-script/stock-proveedores/`, `stockProveedores_`
+en `Code.gs`, el bloque de proveedores de `js/semana.js`) sigue en el código
+sin usar: sin `STOCK_PROVEEDORES_ID` la pestaña muestra «Falta conectar la
+planilla de proveedores». Sacarla o reemplazarla cuando se decida quién
+releva a los proveedores y cómo.
 
 **Decisión (Martín, 31/10):** la planificación semanal de la venta va
 **dentro de AMA Economía**, no en una app nueva. Necesita el catálogo, las
@@ -36,7 +44,7 @@ y logística que ya no van.
 
 | día | qué pasa |
 |---|---|
-| **viernes** | se releva el stock: Tica en el campo, Nati con los proveedores |
+| **viernes** | se releva el stock: Tica en el campo; proveedores, a definir quién |
 | **sábado** | se arma la oferta (bolsón, extras, puntos de venta) y se actualiza la tienda |
 | lunes | abre la tienda (Whataform) |
 | martes noche | cierra la tienda |
@@ -52,56 +60,16 @@ Consecuencias para el diseño:
 - **Lo que puede sobrar es lo propio** (cosecha de Tica): el armado tiene que
   empezar por ahí, y el bolsón es lo que lo absorbe.
 - El stock de proveedores **no** sale de AMA Producción aunque varios la usen:
-  no ofrecen todo lo que tienen. Lo releva Nati.
-
-### Lo que carga Nati (que trabaja con cuaderno) · hecho
-
-Planilla propia «Stock de proveedores · Bioma» (Drive, comercialización) con
-una **página adaptable** que sirve su propio Apps Script: en el celular, la
-lista de proveedores y al tocar uno sus productos; en la notebook, lado a lado.
-Cada producto ya está escrito (nombre, presentación, precio de la última vez):
-Nati anota **solo cuánto ofrece**, corrige el precio si cambió, y tiene botones
-para llamar o escribir por WhatsApp, «lo mismo que la semana pasada» y «esta
-semana no ofrece nada». Nunca escribe nombres de productos. Producto nuevo →
-una fila en Productos (lo agrega Martín).
-
-- Planilla propia, no bioma-db: Nati no puede tener la URL de `Code.gs`.
-- `Code.gs` la lee con `openById` (`stockProveedores_`, propiedad
-  `STOCK_PROVEEDORES_ID`). Contrato: los encabezados de Stock y Consultas.
-- Se armó desde «Gestión de Proveedores Bioma»: 25 proveedores, 138 productos.
-  «Bioma» quedó afuera (el campo de Tica viene de AMA Producción); «Tika»
-  (frutas, Tomi) quedó adentro: revisar si va.
-- Instalación, uso y reglas: `apps-script/stock-proveedores/LEEME.md`.
-
-**Antes de instalar, a pensar con Martín (1/11):** la lista de productos de la
-planilla vieja no sirve como lista fija. El stock de casi todos cambia en la
-temporada (Humus: quesos, lácteos, fruta congelada y fresca; Foco Verde un
-viernes rabanito, otro acelga) y los precios son del año pasado. Solo Los Tres
-Clavos es estable (miel, propóleo, polen). Nati tiene que poder **agregar,
-quitar y corregir** productos y proveedores desde la página, sin abrir la
-planilla. Propuesta (no hecha, esta semana Martín lo hace a la vieja usanza):
-1. Arriba, lo ofrecido en las **últimas 4 semanas**, con el precio de la última vez.
-2. Plegado, «Otras cosas que alguna vez ofreció» (ahí queda la lista vieja).
-3. **+ Agregar producto**: nombre (con sugerencias de los que ya existen, para
-   no duplicar «Rabanito»/«Rabanitos»), por kg o por unidad de cuánto, precio.
-   Queda en la lista del proveedor.
-4. **✏ en cada producto**: cambiar nombre, presentación o unidad, o «Ya no lo
-   hace» (Activo = No, no borra la historia).
-5. **+ Proveedor nuevo** al pie de la lista.
-6. Precios de la temporada pasada marcados **«precio viejo, confirmar»** hasta
-   que Nati los toque una vez.
-Alternativa más simple: arrancar con la lista vacía y que se arme sola en 2-3
-viernes. La pestaña Semana no cambia en ninguno de los dos casos (lo que no
-cruce con el catálogo sale «no está en Productos»).
+  no ofrecen todo lo que tienen. Quién lo releva y cómo, sin definir (la
+  planilla de Nati se descartó el 10/11).
 
 ### Por etapas
-1. **Stock de la semana** · **hecho (31/10), falta instalar** — pestaña
-   «Semana» (`js/semana.js`, action `semana`, API 13): Tica desde AMA
-   Producción (`?stockcomercial=1`, misma clave que la proyección) agrupado por
-   cultivo, separando lo que no llega al jueves; y cada proveedor con lo que
-   ofrece, lo que le pagamos, el precio de venta en la lista elegida, el margen
-   (ocre si < 20 %) y la venta posible. Avisa quién falta consultar. Cada lado
-   puede fallar sin tapar al otro.
+1. **Stock de la semana** · **hecho (31/10)** — pestaña «Semana»
+   (`js/semana.js`, action `semana`, API 13): Tica desde AMA Producción
+   (`?stockcomercial=1`, misma clave que la proyección) agrupado por cultivo,
+   separando lo que no llega al jueves. Falta implementar el `Code.gs` de
+   bioma-db si todavía no tiene la action `semana`. El lado de proveedores
+   quedó sin fuente (ver arriba).
 2. **Armado del bolsón** — n.º de bolsones, tocar cultivos, stock final que se
    pone en rojo si no alcanza, precio del bolsón, ingreso posible; extras.
    Sale la lista para cargar en Whataform.
