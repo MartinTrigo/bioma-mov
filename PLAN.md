@@ -6,16 +6,14 @@ y **qué depende de qué**.
 
 ---
 
-# Lo próximo · al 31/10/2026
+# Lo próximo · al 14/12/2026
 
-## Hoja productos por categoría (28/11) — falta instalar
+## Hoja productos por categoría (28/11) — instalada
 
-Hecho y probado con la planilla simulada (66 pruebas en verde). **Falta que
-Martín pegue el `Code.gs` nuevo en el editor de bioma-db, guarde y haga Nueva
-versión.** En la primera sincronización (esquema v15) la hoja `productos`
-queda ordenada por categoría y pintada. Mirarla en la planilla de verdad: los
-colores son formato condicional y no se pudieron ver en la simulación. El
-menú **AMA** aparece al volver a abrir la planilla.
+Martín confirmó el 14/12 que bioma-db tiene el `Code.gs` nuevo. Queda
+mirar en la planilla que la hoja `productos` esté ordenada y pintada por
+categoría (los colores no se pudieron ver en la simulación) y que aparezca
+el menú **AMA**.
 
 ## Comercialización semanal (Fase 4.7) — etapa 1 hecha el 31/10
 
