@@ -2,8 +2,9 @@
    Catálogo de productos y precios.
 
    Se carga UN solo precio por producto: el de chacra. Los otros tres
-   salen de un porcentaje sobre ese (Comarca +30%, Bariloche +50%,
-   Verdulerías −20%), configurable en la hoja "listas".
+   salen de un porcentaje sobre ese (desde el 18/12, los de hortalizas de
+   la hoja PRECIOS: Comarca +35%, Bariloche +60%, Verdulerías −30%),
+   configurable en la hoja "listas".
 
    Si un producto necesita un precio distinto en una lista (por estado
    de la mercadería o por estrategia), se puede fijar a mano: ese valor
@@ -142,15 +143,147 @@ function textoKg(kg) {
   return String(Math.round(kg * 100) / 100).replace('.', ',') + ' kg';
 }
 
+/* La vista «Planilla» (18/12): todas las listas lado a lado, agrupadas por
+   categoría, como la hoja PRECIOS de la planilla de comercialización. Es la
+   que se abre por defecto: desde acá Luna y Jota actualizan los precios en
+   vez de hacerlo en esa hoja. Las vistas de una sola lista siguen para
+   compartir y descargar la lista de un punto de venta. */
+const PLANILLA = '_planilla';
+function enPlanilla() { return listaElegida() === PLANILLA; }
+
 function initListaProductos() {
   const sel = $('#lista-productos');
   if (!sel) return;
   const antes = sel.value || (() => {
     try { return localStorage.getItem(LISTA_PRODUCTOS_KEY) || ''; } catch (e) { return ''; }
-  })();
-  sel.innerHTML = db.listas.map(l =>
-    `<option value="${esc(l.clave)}">${esc(l.nombre)}</option>`).join('');
-  if (antes && db.listas.some(l => l.clave === antes)) sel.value = antes;
+  })() || PLANILLA;
+  sel.innerHTML = `<option value="${PLANILLA}">Planilla: todas las listas</option>` +
+    db.listas.map(l => `<option value="${esc(l.clave)}">Lista ${esc(l.nombre)}</option>`).join('');
+  if (antes === PLANILLA || db.listas.some(l => l.clave === antes)) sel.value = antes;
+}
+
+/* Un precio tipeado. num() lee "6.000" como 6 (punto decimal); en un precio
+   argentino el punto es de miles: "6.000" y "12.500" son pesos enteros. */
+function leerPrecio(txt) {
+  const s = String(txt || '').trim().replace(/[$\s]/g, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return num(s.replace(/\./g, ''));
+  return num(s);
+}
+
+// Un precio como se escribe en un casillero: sin $ ni puntos de miles, coma decimal.
+function textoPrecio(n) {
+  return n ? String(Math.round(num(n) * 100) / 100).replace('.', ',') : '';
+}
+
+function renderPlanilla(cont, items, editable) {
+  const derivadas = db.listas.filter(l => l.clave !== 'chacra');
+  const porCat = {};
+  items.forEach(p => { (porCat[categoriaDe(p)] = porCat[categoriaDe(p)] || []).push(p); });
+  const cats = [...CATEGORIAS.filter(c => porCat[c]),
+    ...Object.keys(porCat).filter(c => !CATEGORIAS.includes(c))];
+
+  const celdaPrecio = (p, clave) => {
+    const esChacra = clave === 'chacra';
+    const fijado = !esChacra && precioFijado(p, clave);
+    const auto = esChacra ? '' : precioDe(p, clave);
+    const valor = esChacra ? textoPrecio(p.chacra) : (fijado ? textoPrecio(p[clave]) : '');
+    // La segunda línea es el precio de la unidad al público, el «(F)» de PRECIOS.
+    const pk = precioKgDe(p, clave);
+    const f = num(p.chacra) > 0 && pk !== null && kgPublicoDe(p) !== 1
+      ? `<small class="pl-f" data-f="${esc(p.id)}|${clave}">${fmt(precioPublicoDe(p, clave))}</small>` : '';
+    return `<td class="pl-precio${fijado ? ' fijado' : ''}">
+      <input type="text" inputmode="decimal" class="pl-inp" data-id="${esc(p.id)}" data-clave="${clave}"
+        value="${valor}" placeholder="${esChacra ? '—' : (num(p.chacra) > 0 ? textoPrecio(auto) : '—')}"
+        title="${esChacra ? 'Precio de chacra por ' + esc(p.unidad || 'unidad')
+          : (fijado ? 'Fijado a mano. Borralo para volver al porcentaje' : 'Automático (porcentaje de la lista). Escribí un precio para fijarlo')}">${f}</td>`;
+  };
+
+  const filas = cats.map(c => {
+    const cab = `<tr class="pl-cat"><th colspan="${4 + db.listas.length}"><span class="pl-cat-t">${esc(c.toUpperCase())}
+      <small>${porCat[c].length}</small></span></th></tr>`;
+    return cab + porCat[c].map(p => {
+      const pesable = sePuedePesar(p);
+      const sinPeso = pesable && kgPorUnidadDe(p) === null;
+      const f = !pesable ? '<span class="prod-por">—</span>'
+        : `<input type="text" inputmode="decimal" class="prod-kg${sinPeso ? ' falta' : ''}" data-publico="${esc(p.id)}"
+             value="${num(p.publico) > 0 ? String(num(p.publico)).replace('.', ',') : ''}"
+             placeholder="${sinPeso ? '¿kg?' : String(kgPublicoDe(p)).replace('.', ',')}"
+             title="Cuántos kg lleva la unidad al público"${editable ? '' : ' disabled'}>`;
+      return `<tr class="${p.activo === false ? 'inactivo' : ''}">
+        <td class="pl-act"><input type="checkbox" data-activo="${esc(p.id)}" ${p.activo !== false ? 'checked' : ''}
+          title="Activo: se ofrece esta semana"></td>
+        <td class="prod-nom" data-editar="${esc(p.id)}" title="Editar el producto"><b>${esc(p.nombre)}</b></td>
+        <td class="pl-u">${esc(p.presentacion || p.unidad || '')}</td>
+        <td class="pl-kg">${f}</td>
+        ${celdaPrecio(p, 'chacra')}
+        ${derivadas.map(l => celdaPrecio(p, l.clave)).join('')}
+      </tr>`;
+    }).join('');
+  }).join('');
+
+  const pct = l => `${l.ajuste > 0 ? '+' : ''}${l.ajuste}%`;
+  cont.innerHTML = `<div class="pl-scroll"><table class="prod-tabla planilla">
+    <thead><tr><th title="Activo">✓</th><th>Producto</th><th>u</th><th title="Kg de la unidad al público">F (kg)</th>
+      <th class="n">Chacra</th>
+      ${derivadas.map(l => `<th class="n">${esc(l.nombre)}<small>${pct(l)}</small></th>`).join('')}</tr></thead>
+    <tbody>${filas}</tbody>
+  </table></div>
+  <p class="pl-ayuda">Los precios van por kg (o por unidad si no es kg). Abajo, en chico, el precio de la
+    presentación F. En gris, el que sale solo del porcentaje; en ocre, uno fijado a mano.
+    Borrá un precio fijado para que vuelva al porcentaje.</p>`;
+
+  cont.querySelectorAll('[data-editar]').forEach(td =>
+    td.addEventListener('click', () => abrirProducto(td.dataset.editar)));
+  cont.querySelectorAll('[data-publico]').forEach(inp => {
+    inp.addEventListener('change', () => cambiarPublico(inp));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+  });
+  cont.querySelectorAll('.pl-inp').forEach(inp => {
+    inp.addEventListener('change', () => cambiarPrecioPlanilla(inp));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+  });
+  cont.querySelectorAll('[data-activo]').forEach(chk =>
+    chk.addEventListener('change', () => cambiarActivo(chk)));
+}
+
+// Subir a la planilla un rato después del último cambio: cambiar diez precios
+// seguidos no son diez sincronizaciones.
+let subirCambiosProductos = null;
+function programarSubida() {
+  clearTimeout(subirCambiosProductos);
+  subirCambiosProductos = setTimeout(() => sincronizar(true), 2500);
+}
+
+/* Un precio cambiado en la planilla. Chacra se guarda tal cual. En las otras
+   listas: vacío vuelve al porcentaje, y un valor igual al que daría el
+   porcentaje también (no tiene sentido fijar lo que ya sale solo). */
+function cambiarPrecioPlanilla(inp) {
+  const p = db.productos.find(x => x.id === inp.dataset.id);
+  if (!p) return;
+  const k = inp.dataset.clave;
+  const txt = inp.value.trim();
+  const v = txt === '' ? 0 : leerPrecio(txt);
+  if (txt !== '' && !(v > 0)) { toast('El precio tiene que ser un número'); renderProductos(); return; }
+  if (k === 'chacra') {
+    p.chacra = v;
+  } else {
+    const auto = Math.round(num(p.chacra) * (1 + num(listaPorClave(k).ajuste) / 100));
+    p[k] = (!v || Math.round(v) === auto) ? '' : v;
+  }
+  p.mod = Date.now();
+  save();
+  renderProductos();
+  programarSubida();
+}
+
+function cambiarActivo(chk) {
+  const p = db.productos.find(x => x.id === chk.dataset.activo);
+  if (!p) return;
+  p.activo = chk.checked;
+  p.mod = Date.now();
+  save();
+  chk.closest('tr').classList.toggle('inactivo', !chk.checked);
+  programarSubida();
 }
 
 function renderProductos() {
@@ -173,6 +306,7 @@ function renderProductos() {
     cont.innerHTML = '<p class="empty">Sin productos. Tocá «+ Nuevo» o cargalos en la planilla.</p>';
     return;
   }
+  if (lista === PLANILLA) { renderPlanilla(cont, items, editable); return; }
 
   const filas = items.map(p => {
     const pk = precioKgDe(p, lista);
@@ -216,7 +350,6 @@ function renderProductos() {
 /* Cambiar la presentación en la tabla misma. Se guarda en el dispositivo al
    instante y se sube a la planilla un rato después: cambiar diez productos
    seguidos no son diez sincronizaciones. */
-let subirPresentaciones = null;
 function cambiarPublico(inp) {
   const p = db.productos.find(x => x.id === inp.dataset.publico);
   if (!p) return;
@@ -232,14 +365,13 @@ function cambiarPublico(inp) {
   save();
   // En un atado sin peso, lo que se anotó define el precio por kg: se redibuja
   // la tabla entera. En el resto alcanza con el precio de la fila.
-  if (!pesoUnitarioKg(p) && clave(p.unidad) !== 'kg') { renderProductos(); }
+  if (enPlanilla() || (!pesoUnitarioKg(p) && clave(p.unidad) !== 'kg')) { renderProductos(); }
   else {
     const b = document.querySelector(`[data-precio="${CSS.escape(p.id)}"]`);
     if (b && num(p.chacra) > 0) b.textContent = fmt(precioPublicoDe(p, listaElegida()));
     inp.placeholder = String(kgPublicoDe(p)).replace('.', ',');
   }
-  clearTimeout(subirPresentaciones);
-  subirPresentaciones = setTimeout(() => sincronizar(true), 2500);
+  programarSubida();
 }
 
 $('#lista-productos').addEventListener('change', () => {
@@ -570,6 +702,7 @@ function productosParaLista() {
 }
 
 $('#btnExportPrecios').addEventListener('click', () => {
+  if (enPlanilla()) { exportarPlanilla(); return; }
   const lista = listaElegida();
   const nombreLista = listaPorClave(lista).nombre;
   const filas = [['categoría', 'producto', `precio por kg (${nombreLista})`,
@@ -585,6 +718,28 @@ $('#btnExportPrecios').addEventListener('click', () => {
     filas.map(f => f.map(csvCell).join(',')).join('\n'), 'text/csv');
   toast('Lista de precios descargada');
 });
+
+/* La planilla entera como CSV: todas las listas, cada una por kg (o por
+   unidad) y por presentación F, como las columnas de PRECIOS. */
+function exportarPlanilla() {
+  const cab = ['categoría', 'activo', 'producto', 'u', 'F (kg)'];
+  db.listas.forEach(l => cab.push(`${l.nombre} $/u`, `${l.nombre} (F)`));
+  const filas = [cab];
+  productosOrdenados()
+    .sort((a, b) => CATEGORIAS.indexOf(categoriaDe(a)) - CATEGORIAS.indexOf(categoriaDe(b)))
+    .forEach(p => {
+      const pk = precioKgDe(p, 'chacra');
+      const f = [categoriaDe(p), p.activo === false ? 'no' : 'sí', p.nombre,
+        p.presentacion || p.unidad || '', pk === null ? '' : kgPublicoDe(p)];
+      db.listas.forEach(l => {
+        const conPrecio = num(p.chacra) > 0;
+        f.push(conPrecio ? Math.round(precioDe(p, l.clave)) : '', conPrecio ? precioPublicoDe(p, l.clave) : '');
+      });
+      filas.push(f);
+    });
+  descargar(`precios-planilla-${hoy()}.csv`, filas.map(f => f.map(csvCell).join(',')).join('\n'), 'text/csv');
+  toast('Planilla de precios descargada');
+}
 
 // Como texto, para WhatsApp: un renglón por producto, agrupado por categoría.
 function textoListaPrecios() {
@@ -609,6 +764,7 @@ function textoListaPrecios() {
 }
 
 $('#btnCompartirPrecios').addEventListener('click', async () => {
+  if (enPlanilla()) { toast('Elegí arriba la lista que querés compartir (Comarca, Bariloche…)'); return; }
   const texto = textoListaPrecios();
   if (!texto) { toast('No hay productos con precio'); return; }
   // En el teléfono abre el menú de compartir (WhatsApp, mail…). En la

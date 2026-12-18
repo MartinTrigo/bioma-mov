@@ -719,3 +719,34 @@ input:focus, select:focus { border-color: var(--marca); }
 .prod-por { font-size: .78rem; color: var(--gris); }
 /* El casillero de un atado sin peso: se marca para que se note que falta. */
 .prod-kg.falta { border-color: var(--tierra); background: var(--tierra-suave); }
+
+/* ===== Productos · vista Planilla (18/12): todas las listas, como la hoja
+   PRECIOS. Se desliza a los costados; el producto queda fijo a la izquierda. */
+.pl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -10px; }
+.prod-tabla.planilla { min-width: 720px; font-size: .84rem; }
+.planilla th small { display: block; font-size: .66rem; color: var(--gris); }
+.planilla th, .planilla td { padding: 5px 4px; }
+.planilla td.prod-nom, .planilla thead th:nth-child(2) {
+  position: sticky; left: 0; z-index: 1; background: var(--blanco);
+  min-width: 8.5rem; max-width: 11rem;
+}
+.planilla tr.pl-cat th {
+  text-align: left; font-weight: 700; font-size: .74rem;
+  letter-spacing: .04em; color: var(--sobre-color); background: var(--marca);
+  border-bottom: none; padding: 6px 8px;
+}
+.planilla .pl-cat-t { position: sticky; left: 8px; }
+.planilla tr.pl-cat th small { display: inline; color: var(--sobre-color); opacity: .75; margin-left: 6px; }
+.pl-act { width: 1.6rem; text-align: center; }
+.pl-act input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--marca); }
+.pl-u { font-size: .74rem; color: var(--gris); white-space: nowrap; }
+.planilla .prod-kg { width: 3.4rem; font-size: .84rem; padding: 5px 6px; }
+.pl-precio { text-align: right; white-space: nowrap; }
+.pl-inp {
+  width: 5.4rem; margin: 0; padding: 5px 6px; text-align: right; font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+}
+.pl-inp::placeholder { color: var(--gris); opacity: .9; }
+.pl-precio.fijado .pl-inp { color: var(--tierra); font-weight: 700; border-color: var(--tierra-claro); background: var(--tierra-suave); }
+.pl-f { display: block; font-size: .7rem; color: var(--gris); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.pl-ayuda { font-size: .74rem; color: var(--gris); margin: 8px 2px 4px; line-height: 1.35; }

@@ -190,10 +190,34 @@ No volver a discutirlas salvo que el usuario las reabra (detalle en `PLAN.md`):
   Gestión Económica"). La dirección sigue siendo `bioma-mov` a propósito:
   cambiarla obliga a reinstalar la app en cada teléfono.
 
+## Productos: el catálogo sale de PRECIOS (18/12)
+
+- **El 18/12 el catálogo se rehízo desde la hoja PRECIOS** de la planilla
+  «Comecialización bioma 26-27», que era la que mandaba en productos y
+  precios. Quedaron 108 productos + los 3 bolsones; los ~200 que sobraban
+  (casi todos copiados de la tienda virtual, a $0) se borraron **con tumba**
+  en `borrados`, así desaparecen también de los teléfonos. Las ventas viejas
+  no se tocan: guardan el nombre.
+- **Desde ahora los precios se actualizan en la app, no en PRECIOS.** Luna y
+  Jota tienen que dejar de usar esa hoja.
+- Porcentajes de `listas` = los de hortalizas en PRECIOS: comarca **+35**,
+  Bariloche **+60**, verdulerías **−30**. Lo que en PRECIOS no seguía esa
+  regla quedó **fijado**: comarca de la fruta (+30), y comarca y Bariloche de
+  congelados (+25/+35) y elaborados (sobre el precio del proveedor).
+- El precio de chacra puede tener decimales (5312,5): PRECIOS lo deriva del
+  de Bariloche, y redondearlo haría que el porcentaje no diera exacto.
+- **Vista «Planilla»** (la que se abre por defecto): todas las listas lado a
+  lado, agrupadas por categoría, como PRECIOS. Se edita en la tabla: el
+  activo (✓), la F (kg al público) y cada precio. En una lista derivada,
+  vacío = porcentaje; un valor distinto lo fija; uno igual al porcentaje no
+  se fija. Los precios se leen con punto de miles («6.000» = 6000:
+  `leerPrecio`, porque `num()` lo leería como 6).
+
 ## Productos: presentación al público
 
-La pestaña Productos muestra **una lista de precios a la vez** (se elige
-arriba) con cuatro columnas: producto, precio por kg, presentación y precio.
+Elegida una lista (Comarca, Bariloche…), la pestaña muestra **esa lista
+sola** con cuatro columnas: producto, precio por kg, presentación y precio.
+Es la que se comparte y se descarga.
 
 - La presentación es el campo **`publico`**: cuántos kg lleva la unidad que se
   ofrece (0,5 · 1 · 2,5). Se edita en la tabla misma porque cambia en la

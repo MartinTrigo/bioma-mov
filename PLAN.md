@@ -6,7 +6,31 @@ y **qué depende de qué**.
 
 ---
 
-# Lo próximo · al 14/12/2026
+# Lo próximo · al 18/12/2026
+
+## Catálogo desde PRECIOS y vista Planilla (18/12) — hecho, falta mirar
+
+El catálogo de bioma-db se rehízo desde la hoja PRECIOS (108 productos + 3
+bolsones; ~200 borrados con tumba) y la pestaña Productos abre en la vista
+«Planilla», para que Luna y Jota actualicen los precios en la app y no en
+PRECIOS. Detalle en `CLAUDE.md`, «Productos: el catálogo sale de PRECIOS».
+
+Queda a mano:
+- **Jota necesita la app con la URL de sincronización** en su teléfono (hasta
+  hoy la usaban solo Martín y Luna). Pasársela por un canal privado.
+- **Avisar que PRECIOS deja de mandar** (ponerle una nota arriba a la hoja),
+  o los precios se van a cargar en dos lugares.
+- Mirar en la app que los teléfonos hayan perdido los productos borrados
+  después de sincronizar.
+- **Importador de la tienda:** los productos borrados tenían los SKU de
+  Whataform. Esas filas van a quedar pendientes hasta que se aprendan las
+  equivalencias, o hasta cargar el SKU en los productos nuevos.
+- Cambiaron de unidad (atado → kg, con F 0,5): Acelga, Nabo Hakurei, Nabo
+  Daikon, Ajo de verdeo. Una venta nueva de acelga se carga en kg.
+- En PRECIOS tienen precio 0 (y quedaron sin precio): Albahaca, Nabo
+  colinabo, Nabo Daikon, Cilantro, Aceite esencial, Arroz con hongos, MML,
+  Biorepelente. Las listas sin dato en PRECIOS (verdulerías para congelados
+  y elaborados, comarca de Propóleo y de dos vinagres) salen del porcentaje.
 
 ## Hoja productos por categoría (28/11) — instalada
 
