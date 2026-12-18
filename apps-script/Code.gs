@@ -112,6 +112,7 @@ function doGet() {
     estado.api = API;
     estado.horas = resumirHoras_();
     estado.trabajadores = trabajadores_();
+    estado.horasAl = horasAl_();
     /* Diagnóstico: qué hojas hay, qué versión de esquema corrió y cuántas
        filas tiene cada cosa. Sin esto no se puede saber desde afuera si el
        código desplegado es el actual, y se diagnostica a ciegas. */
@@ -232,6 +233,7 @@ function sincronizar_(entrada) {
     ventasTotal: ventas.length,
     horas: resumirHoras_(),
     trabajadores: trabajadores_(),
+    horasAl: horasAl_(),
     conceptos: conceptos,
     listas: estado.listas,
     firmas: {},
@@ -2010,6 +2012,13 @@ function importarHoras() {
   escribirResumenHoras_();
   // Horas nuevas cambian lo devengado de cada uno.
   escribirCuentasYPagos_();
+  /* Cuándo se importó y hasta qué día llegan. Viaja a la app, que lo
+     muestra en Pagos: del 14 al 18/12 la importación no corrió y nadie se
+     enteró hasta que faltaron las horas de Diana. */
+  PropertiesService.getDocumentProperties().setProperty('horasImportadas', JSON.stringify({
+    cuando: new Date().toISOString(),
+    hasta: filas.length ? filas[filas.length - 1][0] : ''
+  }));
 
   var devengado = 0;
   filas.forEach(function (f) { devengado += f[7]; });
@@ -2041,6 +2050,14 @@ function importarHoras() {
 /* Lo que viaja a la app: no los ~400 registros sueltos, sino un renglón
    por mes + trabajador + área. Alcanza para todos los resúmenes de la
    pantalla y es una fracción del tamaño. */
+/* La última importación que terminó bien: { cuando (ISO), hasta (aaaa-mm-dd) }.
+   null si todavía no hubo ninguna desde que existe este dato. */
+function horasAl_() {
+  try {
+    return JSON.parse(PropertiesService.getDocumentProperties().getProperty('horasImportadas') || 'null');
+  } catch (e) { return null; }
+}
+
 function resumirHoras_() {
   var ss = SpreadsheetApp.getActive();
   var h = ss.getSheetByName('horas');
@@ -2445,7 +2462,23 @@ function actualizarCuentas() {
 var CARPETA_RESPALDOS = 'respaldos bioma-db';
 var RESPALDOS_A_CONSERVAR = 30;
 
+/* La tarea de las 3 de la mañana: el respaldo y las horas, cada uno por su
+   lado. Hasta el 18/12 las horas iban después de la copia y dentro de la
+   misma función: si la copia fallaba (o la planilla ya tenía la del día),
+   las horas no se importaban. Ahora una falla no frena a la otra, y al final
+   se lanza el error para que la ejecución figure como fallida en
+   "Ejecuciones" y Google le mande el aviso por correo al dueño. */
 function crearRespaldoDiario() {
+  var fallas = [], nombre = '';
+  try { nombre = copiarRespaldo_(); }
+  catch (e) { fallas.push('Respaldo: ' + e); Logger.log('Respaldo: ' + e); }
+  try { Logger.log(importarHoras()); }
+  catch (e) { fallas.push('Horas: ' + e); Logger.log('Horas: ' + e); }
+  if (fallas.length) throw new Error(fallas.join(' · '));
+  return nombre;
+}
+
+function copiarRespaldo_() {
   var ss = SpreadsheetApp.getActive();
   var archivo = DriveApp.getFileById(ss.getId());
   var padres = archivo.getParents();
@@ -2460,11 +2493,6 @@ function crearRespaldoDiario() {
 
   archivo.makeCopy(nombre, carpeta);
   purgarRespaldos_(carpeta);
-
-  /* Con el respaldo se traen las horas del día. Es el momento adecuado:
-     de madrugada, sin nadie usando la app, y leer otra planilla es
-     demasiado lento para hacerlo en cada sincronización. */
-  try { importarHoras(); } catch (e) { Logger.log('Horas: ' + e); }
   return nombre;
 }
 

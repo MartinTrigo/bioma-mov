@@ -511,6 +511,31 @@ async function cargar(ruta) {
       igual('tarifas: prepararCambiosDeTarifa crea la hoja una vez y no pisa lo anotado',
         libro.getSheetByName('Cambios de tarifa').datos.map((f) => f[0]), ['Trabajador', 'Luqui']);
 
+      /* 18/12: la importación deja anotado cuándo corrió y hasta qué día
+         llegan las horas, y la app lo recibe. Del 14 al 18/12 no corrió y
+         no había manera de verlo. */
+      delete PROPS.horasImportadas;
+      r = importarCon(horasDeLaPlanilla());
+      const al = horasAl_();
+      igual('horas al día: anota hasta qué día llegan', al && al.hasta, '2026-11-02');
+      cierto('horas al día: anota cuándo se importó', al && Date.now() - new Date(al.cuando) < 60000, al);
+      igual('horas al día: viaja en la sincronización', sincronizarCon(pedido()).r.horasAl, al);
+      igual('horas al día: viaja al abrir la app (doGet)', doGet().horasAl, al);
+
+      /* Antes las horas iban después de la copia del respaldo: si la copia
+         fallaba, no se importaban. Ahora cada una va por su lado, y la
+         falla igual se lanza para que se vea en "Ejecuciones". */
+      delete PROPS.horasImportadas;
+      const copiaReal = window.copiarRespaldo_;
+      window.copiarRespaldo_ = () => { throw new Error('Drive lleno'); };
+      SpreadsheetApp.openById = () => libroDe(horasDeLaPlanilla());
+      let lanzo = '';
+      try { crearRespaldoDiario(); } catch (e) { lanzo = String(e); }
+      window.copiarRespaldo_ = copiaReal;
+      cierto('respaldo diario: si falla la copia, las horas se importan igual', !!horasAl_(), horasAl_());
+      cierto('respaldo diario: la falla de la copia termina en error (se ve en Ejecuciones)',
+        /Respaldo: .*Drive lleno/.test(lanzo) && !/Horas:/.test(lanzo), lanzo);
+
       /* 10/10, objetivo 6: el equipo para elegir a quién se le paga sale de
          Config (nombre con tarifa), sin las filas genéricas ni la nota. */
       delete PROPS.trabajadores;

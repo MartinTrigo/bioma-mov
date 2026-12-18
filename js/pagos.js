@@ -86,6 +86,30 @@ function renderPagos() {
   engancharPagos(abierta);
 }
 
+/* Hasta cuándo están las horas. bioma-db las trae de la planilla de horas
+   una vez por día, de madrugada: lo cargado hoy en AMA Producción recién se
+   ve mañana. Y si la importación deja de correr (pasó del 14 al 18/12) las
+   cuentas se quedan viejas sin que nada lo diga: por eso, pasadas 30 horas,
+   el aviso se pone en rojo. */
+const HORAS_VIEJAS_MS = 30 * 3600 * 1000;
+
+function horasAlHTML() {
+  const al = db.horasAl;
+  if (!al || !al.cuando) return '';
+  const cuando = new Date(al.cuando);
+  if (isNaN(cuando)) return '';
+  const hora = cuando.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const dia = cuando.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+  const hasta = al.hasta ? ` · la última hora es del ${fmtFecha(al.hasta)}` : '';
+  if (Date.now() - cuando.getTime() > HORAS_VIEJAS_MS) {
+    return `<p class="horas-al viejas">⚠ Las horas no se importan desde el ${dia} a las ${hora}${hasta}.
+      Lo cargado después en AMA Producción no está en estas cuentas. Revisar en el
+      Apps Script de bioma-db: Ejecuciones y Activadores (o correr <code>importarHoras</code>).</p>`;
+  }
+  return `<p class="horas-al">Horas importadas el ${dia} a las ${hora}${hasta}.
+    Lo que se cargue hoy en AMA Producción aparece mañana.</p>`;
+}
+
 function listaHTML(cuentas) {
   const tot = cuentas.reduce((s, c) => ({ dev: s.dev + c.devengado, pag: s.pag + c.pagado }), { dev: 0, pag: 0 });
   const pct = tot.dev ? tot.pag / tot.dev * 100 : 0;
@@ -99,6 +123,7 @@ function listaHTML(cuentas) {
       <strong class="${tot.dev - tot.pag > 0 ? 'neg' : ''}">${fmt(tot.dev - tot.pag)}</strong>
     </div>
     <div class="barra-liq">${barraLiq(pct)}<span class="liq-texto">${pct.toFixed(1)}% pagado</span></div>
+    ${horasAlHTML()}
     <p class="hint" style="margin-top:12px">Tocá a alguien para ver su cuenta y registrarle un pago.</p>
     <ul class="mov-list cuentas-lista">
       ${cuentas.map(c => `<li class="cuenta-fila" data-cuenta="${esc(c.k)}" role="button" tabindex="0">

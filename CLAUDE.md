@@ -373,7 +373,14 @@ los bolsones abiertos en componentes, y la planificación semanal (Fase 4.7).
 - La hoja de origen se busca por nombre («Respuestas de formulario…»), no
   por posición.
 - **No corre en cada sincronización** (leer otra planilla es lento): va con
-  el respaldo diario, o a mano con `importarHoras`.
+  el respaldo diario, o a mano con `importarHoras`. **Desde el 18/12 la copia
+  y las horas van cada una por su lado** (`crearRespaldoDiario` →
+  `copiarRespaldo_` y `importarHoras`): si una falla, la otra corre igual, y
+  al final se lanza el error para que figure en «Ejecuciones». Cada
+  importación buena anota `horasImportadas` ({cuando, hasta}) en las
+  propiedades del documento; viaja a la app como `horasAl` y **Pagos dice
+  hasta cuándo están las horas**, en rojo si pasaron más de 30 horas
+  (DECISIONES 17).
 - A la app viajan **agregadas por mes + persona + área**, no los ~400
   registros sueltos.
 - **Fecha y mes van como TEXTO, con el formato puesto ANTES de escribir**

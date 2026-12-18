@@ -8,6 +8,22 @@ y **qué depende de qué**.
 
 # Lo próximo · al 18/12/2026
 
+## Horas sin importar desde el 14/12 — URGENTE, a mano en el editor
+
+La tarea de las 3 (`crearRespaldoDiario`) no corre desde el 14/12: faltan
+en Cuentas las horas de todo el equipo desde el 13/12 (DECISIONES 17). En
+el Apps Script de bioma-db, con la cuenta dueña de la tarea:
+1. Pegar el `Code.gs` nuevo y **Implementar → Administrar implementaciones
+   → ✏ → Nueva versión**.
+2. **Ejecuciones**: anotar el error de `crearRespaldoDiario` del 15/12 en
+   adelante (o si no hay ninguna).
+3. **Activadores**: si no está el de `crearRespaldoDiario`, correr
+   `instalarRespaldoDiario` (hace la copia y trae las horas). Si está,
+   correr `crearRespaldoDiario` a mano y leer el error.
+4. Sincronizar la app: Pagos tiene que decir «Horas importadas el …».
+5. Preguntarle a Tomi por las cargas del 29/11 de 24 h en un día (Diana,
+   Toni, Juli): parecen totales de varios días.
+
 ## Catálogo desde PRECIOS y vista Planilla (18/12) — hecho, falta mirar
 
 El catálogo de bioma-db se rehízo desde la hoja PRECIOS (108 productos + 3

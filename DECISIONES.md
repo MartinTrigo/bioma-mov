@@ -291,3 +291,23 @@ la red 3 s como máximo al abrir.
 una edición hecha mientras viajaba el pedido quedaba marcada como subida (la
 detección vivía dentro de la función que junta listas) y las tumbas propias
 no se confirmaban. Las dos quedaron cubiertas.
+
+## 17. Las horas dejaron de importarse y nada lo decía
+**Qué pasó:** el 18/12 Martín no veía en Cuentas las horas nuevas de Diana.
+Estaban en la planilla de horas, pero la hoja `horas` de bioma-db llegaba
+hasta el 12/12: la tarea de las 3 (`crearRespaldoDiario`) no corría desde el
+14/12 —no había respaldos del 15 al 18— y con ella no se importaban las
+horas de nadie. La app mostraba cuentas viejas como si estuvieran al día.
+Las horas iban dentro de la misma función, después de la copia: si la copia
+fallaba, tampoco se importaban, y el error quedaba en un `Logger.log`.
+
+**Cómo quedó:** la copia y la importación van por separado y la falla se
+lanza al final (se ve en «Ejecuciones» y Google avisa por correo al dueño de
+la tarea). La importación anota cuándo corrió y hasta qué día llegan las
+horas, y Pagos lo muestra; pasadas 30 horas, en rojo. Pruebas en
+`pruebas-servidor.html` («horas al día», «respaldo diario»).
+
+**La causa de que la tarea dejara de correr no se encontró** desde la
+computadora: no hay clasp y el navegador no tiene la sesión de Google. Hay
+que mirar «Ejecuciones» y «Activadores» del Apps Script de bioma-db con la
+cuenta dueña de la tarea.

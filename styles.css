@@ -618,6 +618,10 @@ input:focus, select:focus { border-color: var(--marca); }
 .cuenta-fila { cursor: pointer; }
 .cuenta-fila .mov-info { flex: 1; min-width: 0; }
 .cuenta-fila .liq-pista { margin-top: 6px; height: 5px; }
+.horas-al { font-size: .8rem; color: var(--gris); margin: 10px 0 0; }
+.horas-al.viejas { color: var(--neg); background: var(--aviso-bg); border: 1px solid var(--aviso-borde);
+  border-radius: 8px; padding: 8px 10px; font-weight: 600; }
+.horas-al code { font-size: .78rem; }
 .cuenta-fila .alerta, .cuenta-nombre + .hint .alerta { color: var(--tierra); font-weight: 700; font-size: .78rem; }
 .cuenta-nombre { font-size: 1.15rem !important; margin: 4px 0 10px !important; }
 .pago-form { border-top: 1px solid var(--linea); margin: 16px 0 6px; padding-top: 12px; }

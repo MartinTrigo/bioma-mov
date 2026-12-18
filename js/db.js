@@ -59,6 +59,9 @@ function estadoInicial() {
     /* El equipo, de Config de la planilla de horas: a quién se le puede
        pagar un sueldo. También solo de lectura. */
     trabajadores: [],
+    /* Cuándo importó bioma-db las horas por última vez y hasta qué día
+       llegan: { cuando, hasta }. null = el servidor todavía no lo dice. */
+    horasAl: null,
     listas: structuredClone(LISTAS_DEFAULT),
     // tumbas {id, mod}: propagan las eliminaciones entre dispositivos
     borrados: [],
