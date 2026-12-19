@@ -756,3 +756,11 @@ input:focus, select:focus { border-color: var(--marca); }
 .pl-precio.fijado .pl-inp { color: var(--tierra); font-weight: 700; border-color: var(--tierra-claro); background: var(--tierra-suave); }
 .pl-f { display: block; font-size: .7rem; color: var(--gris); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .pl-ayuda { font-size: .74rem; color: var(--gris); margin: 8px 2px 4px; line-height: 1.35; }
+
+/* Stock: compartir texto, imagen o planilla (19/12) */
+.stock-compartir { margin: 14px 0 4px; }
+.stock-compartir > .hint { display: block; margin-bottom: 6px; }
+.stock-botones { display: flex; gap: 8px; }
+.stock-botones .btn-mini { flex: 1; padding: 9px 6px; font-size: .9rem; }
+.stock-compartir p.hint { margin: 6px 0 0; }
+.stock-compartir a { color: var(--marca); }

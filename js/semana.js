@@ -177,6 +177,18 @@ function hayTexto(g) {
   return lineas.join('<br>');
 }
 
+// Lo mismo que hayTexto, sin HTML: para el texto, la imagen y la planilla.
+function hayPlano(g) {
+  const cant = n => Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+  const partes = Object.values(g.detalle).sort((a, b) => b.cantidad - a.cantidad)
+    .map(d => clave(d.formato) === 'kg' ? `${cant(d.cantidad)} kg`
+      : `${cant(d.cantidad)} ${plural(d.formato, d.cantidad)}${d.peso ? ` de ${pesoTexto(d.peso)}` : ''}`);
+  const kgTotal = g.kg.toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' kg';
+  if (!partes.length) return g.kg ? kgTotal : '';
+  const contado = Object.values(g.detalle).some(d => clave(d.formato) !== 'kg');
+  return partes.join(' + ') + (g.kg && contado ? ` (${kgTotal})` : '');
+}
+
 /* Los grupos en que se muestra lo de Tica (28/11), en este orden. Manda el
    tipo que se eligió al relevar en AMA Producción (Fruta, Elaborado,
    Plantines); si es "En campo", "Cosechado" u "Otro", la categoría del
@@ -237,6 +249,7 @@ function renderSemana() {
 
   /* ---- Tica ---- */
   let ticaHtml, ticaVenta = 0, ticaKg = 0;
+  stockCompartible = null;
   if (r.ticaError) {
     ticaHtml = `<p class="hint alerta">${esc(r.ticaError)}</p>`;
   } else {
@@ -260,6 +273,18 @@ function renderSemana() {
     const ahora = filas.filter(f => f.ahora), despues = filas.filter(f => !f.ahora);
     ticaVenta = ahora.reduce((a, f) => a + f.venta, 0);
     ticaKg = ahora.reduce((a, f) => a + f.kg, 0);
+    // Lo que se comparte (texto, imagen, planilla): lo listo para el jueves, como en pantalla.
+    stockCompartible = {
+      semana, jueves, lista: listaPorClave(lista).nombre, venta: ticaVenta, kg: ticaKg,
+      grupos: GRUPOS_SEMANA.map(nombre => {
+        const del = ahora.filter(f => f.grupo === nombre);
+        return {
+          nombre, kg: del.reduce((a, f) => a + f.kg, 0), venta: del.reduce((a, f) => a + f.venta, 0),
+          items: del.map(f => ({ cultivo: f.cultivo, variedad: f.variedad, hay: hayPlano(f), kg: f.kg,
+            venta: f.venta, desde: f.disponible > semana ? f.disponible : '' }))
+        };
+      }).filter(g => g.items.length)
+    };
     const renglon = f => `<tr class="${f.venta ? '' : 'sin-precio'}">
         <td><b>${esc(f.cultivo)}</b>${f.variedad ? ` <small class="en-linea">${esc(f.variedad)}</small>` : ''}
           <small>${f.lugares} ${f.lugares === 1 ? 'lugar' : 'lugares'}${f.disponible > semana ? ` · desde el ${diaCorto(f.disponible)}` : ''}</small>
@@ -346,6 +371,16 @@ function renderSemana() {
       <div class="kpi kpi-out"><span class="kpi-label">Si se vende todo, a proveedores</span>
         <span class="kpi-val">${fmt(provCosto)}</span></div>`}
     </div>
+    ${stockCompartible && stockCompartible.grupos.length ? `<div class="stock-compartir">
+      <span class="hint">Compartir el stock</span>
+      <div class="stock-botones">
+        <button type="button" class="btn-mini" data-stock-compartir="texto">Texto</button>
+        <button type="button" class="btn-mini" data-stock-compartir="imagen">Imagen</button>
+        <button type="button" class="btn-mini" data-stock-compartir="planilla">Planilla</button>
+      </div>
+      <p class="hint">Abre el menú del teléfono para mandarlo por WhatsApp o lo que quieras.
+        <a href="#" data-stock-descargar="texto">Bajar el texto (.txt)</a></p>
+    </div>` : ''}
     <h3 class="sem-titulo">Tica · lo propio</h3>
     <p class="hint">Lo que puede sobrar: el bolsón arranca por acá.</p>
     ${ticaHtml}
@@ -357,6 +392,10 @@ function renderSemana() {
       que ofrece cada uno. Lo que no está en Productos o no se puede comparar queda sin precio y lo dice.
       El margen sale en ocre si es menor al 20 %.
     </p>`;
+  cont.querySelectorAll('[data-stock-compartir]').forEach(b =>
+    b.addEventListener('click', () => compartirStock(b.dataset.stockCompartir)));
+  cont.querySelectorAll('[data-stock-descargar]').forEach(a =>
+    a.addEventListener('click', e => { e.preventDefault(); descargarTextoStock(); }));
 }
 
 $('#semana-lista').addEventListener('change', () => {
@@ -370,3 +409,187 @@ $('#btnSemana').addEventListener('click', () => {
   const p = semanaDatos && semanaDatos.r && semanaDatos.r.proveedores;
   traerSemana(true, p && p.semanas && p.semana !== p.semanas[0] ? p.semana : '');
 });
+
+/* ================= Compartir el stock (19/12) =================
+   Texto, imagen o planilla, como en AMA Producción: por el menú del teléfono
+   (WhatsApp o lo que se elija). Donde no hay menú (la computadora), el texto
+   se copia y los archivos se bajan. Va lo que se ve: lo de Tica listo para el
+   jueves, por grupo, con la venta posible en la lista elegida. */
+let stockCompartible = null;
+
+function textoStock(conFormato = true) {
+  const s = stockCompartible;
+  if (!s || !s.grupos.length) return '';
+  const negrita = t => (conFormato ? `*${t}*` : t);
+  const kg = n => Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+  const bloques = s.grupos.map(g => ['', negrita(`${g.nombre.toUpperCase()} (${g.items.length})`),
+    ...g.items.map(it => `• ${it.cultivo}${it.variedad ? ` (${it.variedad})` : ''}: ${it.hay || '—'}` +
+      (it.desde ? ` — desde el ${diaCorto(it.desde)}` : '') +
+      (it.venta ? ` — ${fmt(it.venta)}` : ''))].join('\n'));
+  return [negrita(`Stock de Tica · viernes ${diaCorto(s.semana)}`),
+    `Para entregar el jueves ${diaCorto(s.jueves)} · precios lista ${s.lista}`,
+    ...bloques, '',
+    `Total: ${kg(s.kg)} kg · venta posible ${fmt(s.venta)}`].join('\n');
+}
+
+function nombreArchivoStock(ext) {
+  return `stock_tica_${(stockCompartible ? stockCompartible.semana : hoy()).replace(/-/g, '')}.${ext}`;
+}
+
+function descargarTextoStock() {
+  const texto = textoStock(false);
+  if (!texto) { toast('No hay stock para compartir'); return; }
+  descargar(nombreArchivoStock('txt'), '\ufeff' + texto.replace(/\n/g, '\r\n'), 'text/plain;charset=utf-8');
+}
+
+async function compartirStock(cual) {
+  const s = stockCompartible;
+  if (!s || !s.grupos.length) { toast('No hay stock para compartir'); return; }
+  if (cual === 'texto') {
+    const texto = textoStock();
+    try {
+      if (navigator.share) { await navigator.share({ text: texto }); return; }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;      // se arrepintió: no es un error
+    }
+    try {
+      await navigator.clipboard.writeText(texto);
+      toast('Copiado: pegalo donde quieras ✓');
+    } catch (e) {
+      descargarTextoStock();
+    }
+    return;
+  }
+  if (cual === 'planilla') {
+    const filas = [['Grupo', 'Cultivo', 'Variedad', 'Hay', 'Kg', 'Disponible desde', `Venta posible (${s.lista})`]];
+    s.grupos.forEach(g => g.items.forEach(it => filas.push([g.nombre, it.cultivo, it.variedad, it.hay,
+      it.kg ? Math.round(it.kg * 10) / 10 : '', it.desde, it.venta || ''])));
+    const csv = '\ufeff' + filas.map(f => f.map(csvCell).join(',')).join('\r\n');
+    return compartirArchivo(nombreArchivoStock('csv'), new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  }
+  if (cual === 'imagen') {
+    try {
+      return compartirArchivo(nombreArchivoStock('png'), await imagenStock(s));
+    } catch (e) {
+      toast('No se pudo armar la imagen');
+    }
+  }
+}
+
+async function compartirArchivo(nombre, blob) {
+  const archivo = new File([blob], nombre, { type: blob.type });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      await navigator.share({ files: [archivo] });
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* La imagen: un PNG para WhatsApp. Siempre en los colores del modo claro,
+   aunque el teléfono esté en oscuro (se lee mejor en el chat). Los colores
+   salen de las variables de styles.css, no de una paleta escrita acá. */
+function coloresClaros() {
+  const html = document.documentElement;
+  const antes = html.getAttribute('data-tema');
+  html.setAttribute('data-tema', 'claro');
+  const cs = getComputedStyle(html);
+  const v = n => cs.getPropertyValue(n).trim();
+  const c = { fondo: v('--crema'), tarjeta: v('--marca-suave'), texto: v('--tinta'), tenue: v('--gris'),
+    marca: v('--marca'), marcaOsc: v('--marca-oscuro'), sobre: v('--sobre-color'), pos: v('--pos') };
+  if (antes === null) html.removeAttribute('data-tema'); else html.setAttribute('data-tema', antes);
+  return c;
+}
+
+async function imagenStock(s) {
+  const C = coloresClaros();
+  const fuente = 'Figtree, system-ui, sans-serif';
+  await Promise.all([400, 600, 800].map(w => document.fonts.load(`${w} 20px Figtree`).catch(() => null)));
+  const ancho = 1080, margen = 56, interior = ancho - margen * 2;
+  const lienzo = document.createElement('canvas');
+  const ctx = lienzo.getContext('2d');
+  const letra = (peso, tam) => { ctx.font = `${peso} ${tam}px ${fuente}`; };
+  const kg = n => Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+  const partir = (texto, max) => {
+    const lineas = []; let l = '';
+    String(texto).split(' ').forEach(p => {
+      const prueba = l ? `${l} ${p}` : p;
+      if (ctx.measureText(prueba).width > max && l) { lineas.push(l); l = p; } else l = prueba;
+    });
+    if (l) lineas.push(l);
+    return lineas;
+  };
+
+  // Se mide todo primero y se dibuja después, en un lienzo del alto justo.
+  const piezas = [];
+  let y = margen;
+  piezas.push({ tipo: 'cabecera', y }); y += 210;
+  s.grupos.forEach(g => {
+    y += 28;
+    piezas.push({ tipo: 'grupo', g, y }); y += 76;
+    g.items.forEach((it, i) => {
+      letra(400, 28);
+      const precio = it.venta ? fmt(it.venta) : '';
+      const anchoPrecio = precio ? ctx.measureText(precio).width + 24 : 0;
+      const linHay = partir([it.hay, it.desde ? `desde el ${diaCorto(it.desde)}` : ''].filter(Boolean).join(' · '),
+        interior - 56 - anchoPrecio);
+      const alto = 24 + 40 + linHay.length * 36 + 20;
+      piezas.push({ tipo: 'item', it, precio, linHay, y, alto, par: i % 2 });
+      y += alto;
+    });
+  });
+  y += 40;
+  piezas.push({ tipo: 'pie', y }); y += 50 + margen;
+
+  const escala = 2;
+  lienzo.width = ancho * escala;
+  lienzo.height = y * escala;
+  ctx.scale(escala, escala);
+  ctx.fillStyle = C.fondo;
+  ctx.fillRect(0, 0, ancho, y);
+  const caja = (x, yy, w, h, r, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, yy, w, h, r) : ctx.rect(x, yy, w, h);
+    ctx.fill();
+  };
+  const derecha = (t, yy) => ctx.fillText(t, margen + interior - 28 - ctx.measureText(t).width, yy);
+
+  piezas.forEach(p => {
+    if (p.tipo === 'cabecera') {
+      caja(margen, p.y, interior, 180, 28, C.marca);
+      ctx.fillStyle = C.sobre;
+      letra(600, 30); ctx.fillText('STOCK', margen + 40, p.y + 58);
+      letra(800, 62); ctx.fillText('Chacra Tica', margen + 40, p.y + 124);
+      letra(400, 28);
+      ctx.fillText(`Viernes ${diaCorto(s.semana)} · entrega el jueves ${diaCorto(s.jueves)} · lista ${s.lista}`,
+        margen + 40, p.y + 162);
+    } else if (p.tipo === 'grupo') {
+      caja(margen, p.y, interior, 64, 18, C.marcaOsc);
+      ctx.fillStyle = C.sobre;
+      letra(800, 32); ctx.fillText(p.g.nombre.toUpperCase(), margen + 28, p.y + 43);
+      letra(600, 28); derecha([p.g.kg ? `${kg(p.g.kg)} kg` : '', p.g.venta ? fmt(p.g.venta) : '']
+        .filter(Boolean).join(' · '), p.y + 43);
+    } else if (p.tipo === 'item') {
+      if (p.par) caja(margen, p.y + 6, interior, p.alto - 6, 14, C.tarjeta);
+      let yy = p.y + 24 + 34;
+      letra(700, 34); ctx.fillStyle = C.texto;
+      ctx.fillText(p.it.cultivo + (p.it.variedad ? ` (${p.it.variedad})` : ''), margen + 28, yy);
+      if (p.precio) { letra(700, 30); ctx.fillStyle = C.pos; derecha(p.precio, yy); }
+      letra(400, 28); ctx.fillStyle = C.tenue;
+      p.linHay.forEach(l => { yy += 36; ctx.fillText(l, margen + 28, yy); });
+    } else if (p.tipo === 'pie') {
+      letra(700, 30); ctx.fillStyle = C.marcaOsc;
+      ctx.fillText(`Total ${kg(s.kg)} kg`, margen + 28, p.y + 30);
+      derecha(`Venta posible ${fmt(s.venta)}`, p.y + 30);
+    }
+  });
+  return new Promise((ok, mal) => lienzo.toBlob(b => (b ? ok(b) : mal(new Error('sin imagen'))), 'image/png'));
+}

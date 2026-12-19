@@ -281,9 +281,14 @@ del plan de su Configuración) con los **precios de Productos**.
 - Lo último que llegó se guarda en `bioma-proyeccion` del navegador, aparte de
   `db`: guardarlo con `save()` encendería el aviso de cambios sin subir.
 
-## Semana (31/10)
+## Semana (31/10) — en pantalla se llama «Stock» (19/12)
 
-La pestaña para armar la oferta. La semana se nombra por su **viernes**
+La pestaña para armar la oferta. Desde el 19/12 el botón y el título dicen
+**Stock** (el código sigue llamándola `semana`). **Se comparte como texto,
+imagen (PNG) o planilla (CSV)**, como el stock de AMA Producción: lo de Tica
+listo para el jueves, por grupo, con la venta posible en la lista elegida
+(`textoStock`, `imagenStock`, `compartirStock` en `semana.js`; los tres salen
+de `stockCompartible`, así no pueden decir cosas distintas). La semana se nombra por su **viernes**
 (relevamiento) y el ciclo es: viernes stock · sábado tienda · lunes abre ·
 martes cierra · miércoles cosecha y pedido a proveedores · jueves flete y
 entrega (tabla en `PLAN.md`, Fase 4.7).
