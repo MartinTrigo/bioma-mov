@@ -21,6 +21,7 @@ const AL_ENTRAR = {
 
 document.querySelectorAll('.tabbar button').forEach(btn => {
   btn.addEventListener('click', () => {
+    try { localStorage.setItem('bioma-area-tab-' + btn.dataset.area, btn.dataset.tab); } catch (e) {}
     document.querySelectorAll('.tabbar button').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
@@ -29,6 +30,30 @@ document.querySelectorAll('.tabbar button').forEach(btn => {
     if (al) al();
   });
 });
+
+/* ================= Áreas (19/12) =================
+   Contabilidad y Ventas, arriba: abajo quedan solo las pestañas del área
+   elegida (eran nueve juntas). Cada área recuerda su última pestaña, y el
+   área elegida queda guardada en este dispositivo. */
+function elegirArea(area, entrar = true) {
+  if (!document.querySelector(`.tabbar button[data-area="${area}"]`)) area = 'contabilidad';
+  try { localStorage.setItem('bioma-area', area); } catch (e) {}
+  document.querySelectorAll('.areas button').forEach(b => b.classList.toggle('active', b.dataset.area === area));
+  document.querySelectorAll('.tabbar button').forEach(b => { b.hidden = b.dataset.area !== area; });
+  const activa = document.querySelector('.tabbar button.active');
+  if (!entrar && activa && activa.dataset.area === area) return;
+  let guardada = '';
+  try { guardada = localStorage.getItem('bioma-area-tab-' + area) || ''; } catch (e) {}
+  const destino = document.querySelector(`.tabbar button[data-area="${area}"][data-tab="${guardada}"]`) ||
+    document.querySelector(`.tabbar button[data-area="${area}"]`);
+  destino.click();
+}
+document.querySelectorAll('.areas button').forEach(b => b.addEventListener('click', () => elegirArea(b.dataset.area)));
+(() => {
+  let area = 'contabilidad';
+  try { area = localStorage.getItem('bioma-area') || area; } catch (e) {}
+  elegirArea(area, false);
+})();
 
 /* ================= Apariencia (10/10) =================
    ◐ pasa por: como el teléfono → clara → oscura. Queda guardada en este

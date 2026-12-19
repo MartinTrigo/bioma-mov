@@ -122,7 +122,13 @@ que se elija en **Ajustes** (`bioma_tema` → `data-tema` en
 `<html>`, aplicado en el `<head>` antes de dibujar). **Arriba hay dos
 botones, como en AMA Producción** (19/12): ↻ sincronizar (queda a la vista
 porque la app no se sincroniza sola al abrirse) y la ruedita ⚙ (`#btnExport`,
-abre Ajustes: apariencia, sincronización y respaldo). **Todo color va por las
+abre Ajustes: apariencia, sincronización y respaldo). **Debajo, las dos áreas de
+trabajo (19/12): Contabilidad** (Ingresos —la pestaña de ventas—, Egresos,
+Pagos, Deudas, Proyección, Resumen) **y Ventas** (Productos, Stock, Oferta).
+La barra de abajo muestra solo las pestañas del área elegida (`data-area` en
+cada botón, `elegirArea` en `app.js`); cada área recuerda su última pestaña
+(`bioma-area-tab-…`) y el área queda guardada (`bioma-area`). Una pestaña
+nueva necesita su `data-area`. **Todo color va por las
 variables de `:root` en `styles.css`**, que se redefinen para el oscuro. La
 marca (`--marca*`, vino) no se mezcla con el código de los montos: `--pos`
 verde (ingresos, a favor, pagado), `--tierra` ocre (egresos), `--neg` vino

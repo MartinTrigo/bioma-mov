@@ -33,6 +33,11 @@
     <button id="btnSync" class="icon-btn" title="Sincronizar con Drive" aria-label="Sincronizar">↻</button>
     <button id="btnExport" class="icon-btn" title="Ajustes" aria-label="Ajustes">&#9881;</button>
   </div>
+  <!-- Las dos áreas de trabajo (19/12): abajo se ven solo las pestañas de la elegida. -->
+  <nav class="areas" aria-label="Área">
+    <button type="button" data-area="contabilidad">Contabilidad</button>
+    <button type="button" data-area="ventas">Ventas</button>
+  </nav>
 </header>
 
 <div id="aviso-sync" class="aviso hidden">
@@ -344,15 +349,15 @@
 
 <!-- ============ NAV INFERIOR (mobile-first) ============ -->
 <nav class="tabbar">
-  <button data-tab="venta" class="active"><span class="t-ico">↑</span>Ventas</button>
-  <button data-tab="egreso"><span class="t-ico">↓</span>Egresos</button>
-  <button data-tab="pagos"><span class="t-ico">$</span>Pagos</button>
-  <button data-tab="deuda"><span class="t-ico">✦</span>Deudas</button>
-  <button data-tab="producto"><span class="t-ico">☘</span>Productos</button>
-  <button data-tab="semana"><span class="t-ico">▦</span>Stock</button>
-  <button data-tab="oferta"><span class="t-ico">◫</span>Oferta</button>
-  <button data-tab="proyeccion"><span class="t-ico">↗</span>Proyección</button>
-  <button data-tab="resumen"><span class="t-ico">≡</span>Resumen</button>
+  <button data-tab="venta" data-area="contabilidad" class="active"><span class="t-ico">↑</span>Ingresos</button>
+  <button data-tab="egreso" data-area="contabilidad"><span class="t-ico">↓</span>Egresos</button>
+  <button data-tab="pagos" data-area="contabilidad"><span class="t-ico">$</span>Pagos</button>
+  <button data-tab="deuda" data-area="contabilidad"><span class="t-ico">✦</span>Deudas</button>
+  <button data-tab="proyeccion" data-area="contabilidad"><span class="t-ico">↗</span>Proyección</button>
+  <button data-tab="resumen" data-area="contabilidad"><span class="t-ico">≡</span>Resumen</button>
+  <button data-tab="producto" data-area="ventas"><span class="t-ico">☘</span>Productos</button>
+  <button data-tab="semana" data-area="ventas"><span class="t-ico">▦</span>Stock</button>
+  <button data-tab="oferta" data-area="ventas"><span class="t-ico">◫</span>Oferta</button>
 </nav>
 
 <!-- ============ MODAL EXPORT / IMPORT ============ -->

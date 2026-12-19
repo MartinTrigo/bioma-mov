@@ -80,7 +80,8 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px 10px;
+  padding: 14px 18px 0;
+  flex-wrap: wrap;
   background: var(--cab);
   border-bottom: none;
   position: sticky;
@@ -100,7 +101,9 @@ body {
 }
 /* En el celular el nombre va en un renglón y el subtítulo se acomoda abajo. */
 @media (max-width: 420px) { .brand h1 { font-size: 1.3rem; } }
-.brand { min-width: 0; }
+.brand { min-width: 0; flex: 1 1 0; }
+/* Con el encabezado en dos renglones (áreas), el subtítulo se corta en vez de empujar los botones. */
+.brand .subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand .subtitle {
   display: block;
   font-size: 0.72rem;
@@ -806,3 +809,11 @@ input:focus, select:focus { border-color: var(--marca); }
 .of-ir { background: none; border: none; color: var(--marca); font: inherit; font-size: .72rem; cursor: pointer;
   text-decoration: underline; padding: 0; }
 .of-resumen tfoot td { border-top: 2px solid var(--linea); }
+
+/* Áreas de trabajo, en el encabezado (19/12): Contabilidad | Ventas */
+.areas { flex-basis: 100%; display: flex; gap: 4px; margin: 0 -18px; padding: 0 12px; }
+.areas button { flex: 1; background: none; border: none; border-bottom: 3px solid transparent;
+  color: var(--cab-tx); opacity: .75; font: inherit; font-size: .85rem; font-weight: 600;
+  padding: 7px 0 6px; cursor: pointer; letter-spacing: .02em; }
+.areas button.active { opacity: 1; border-bottom-color: var(--cab-tx); }
+.tabbar button[hidden] { display: none; }
