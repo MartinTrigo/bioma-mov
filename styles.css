@@ -810,10 +810,32 @@ input:focus, select:focus { border-color: var(--marca); }
   text-decoration: underline; padding: 0; }
 .of-resumen tfoot td { border-top: 2px solid var(--linea); }
 
-/* Áreas de trabajo, en el encabezado (19/12): Contabilidad | Ventas */
-.areas { flex-basis: 100%; display: flex; gap: 4px; margin: 0 -18px; padding: 0 12px; }
-.areas button { flex: 1; background: none; border: none; border-bottom: 3px solid transparent;
-  color: var(--cab-tx); opacity: .75; font: inherit; font-size: .85rem; font-weight: 600;
-  padding: 7px 0 6px; cursor: pointer; letter-spacing: .02em; }
-.areas button.active { opacity: 1; border-bottom-color: var(--cab-tx); }
+/* Áreas de trabajo (19/12): un botón desplegable en el encabezado, con el
+   color de cada área (ocre Contabilidad, verde Ventas). La barra de abajo
+   toma el mismo color. */
+:root { --area-conta: var(--tierra); --area-ventas: var(--pos); --area: var(--area-conta); }
+:root[data-area="ventas"] { --area: var(--area-ventas); }
+.areas { flex-basis: 100%; position: relative; padding: 8px 0 10px; }
+.area-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--area); color: var(--sobre-color);
+  border: none; border-radius: 999px; padding: 7px 14px 7px 10px; font: inherit; font-size: .95rem; font-weight: 700;
+  cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); letter-spacing: .02em; }
+.area-btn:active { transform: scale(.97); }
+.area-svg { width: 22px; height: 22px; flex: none; }
+.area-flecha { font-size: .8rem; opacity: .85; margin-left: 2px; transition: transform .15s; }
+.area-btn[aria-expanded="true"] .area-flecha { transform: rotate(180deg); }
+.area-menu { position: absolute; top: calc(100% - 4px); left: 0; z-index: 30; min-width: 270px;
+  background: var(--blanco); border: 1px solid var(--linea); border-radius: 14px; box-shadow: var(--sombra), 0 8px 24px rgba(0,0,0,.18);
+  padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.area-menu[hidden] { display: none; }
+.area-op { display: flex; align-items: center; gap: 12px; text-align: left; background: none; border: 2px solid transparent;
+  border-radius: 10px; padding: 9px 10px; font: inherit; color: var(--tinta); cursor: pointer; }
+.area-op .area-svg { width: 30px; height: 30px; padding: 5px; border-radius: 9px; color: var(--sobre-color); box-sizing: content-box; }
+.area-op.conta .area-svg { background: var(--area-conta); }
+.area-op.ventas .area-svg { background: var(--area-ventas); }
+.area-op b { display: block; font-size: 1rem; }
+.area-op small { display: block; color: var(--gris); font-size: .74rem; margin-top: 1px; }
+.area-op.active.conta { border-color: var(--area-conta); }
+.area-op.active.ventas { border-color: var(--area-ventas); }
+.tabbar { border-top-color: var(--area) !important; }
+.tabbar button.active { color: var(--area) !important; }
 .tabbar button[hidden] { display: none; }

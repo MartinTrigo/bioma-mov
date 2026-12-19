@@ -34,10 +34,17 @@
     <button id="btnExport" class="icon-btn" title="Ajustes" aria-label="Ajustes">&#9881;</button>
   </div>
   <!-- Las dos áreas de trabajo (19/12): abajo se ven solo las pestañas de la elegida. -->
-  <nav class="areas" aria-label="Área">
-    <button type="button" data-area="contabilidad">Contabilidad</button>
-    <button type="button" data-area="ventas">Ventas</button>
-  </nav>
+  <div class="areas">
+    <button type="button" id="btnArea" class="area-btn" aria-haspopup="true" aria-expanded="false" title="Cambiar de área">
+      <span id="area-ico"></span><span id="area-nombre">Contabilidad</span><span class="area-flecha">▾</span>
+    </button>
+    <div id="area-menu" class="area-menu" hidden>
+      <button type="button" data-area="contabilidad" class="area-op conta"><svg class="area-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="5.5" width="8" height="4" rx="1" fill="currentColor"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="12" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/><circle cx="9" cy="17" r="1.2" fill="currentColor"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/><circle cx="15" cy="17" r="1.2" fill="currentColor"/></svg>
+        <span><b>Contabilidad</b><small>Ingresos · Egresos · Pagos · Deudas · Proyección · Resumen</small></span></button>
+      <button type="button" data-area="ventas" class="area-op ventas"><svg class="area-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 9.5 11 3.5M16.5 9.5 13 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M2.5 9.5h19l-2.2 10a2 2 0 0 1-2 1.5H6.7a2 2 0 0 1-2-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 13v4.5M12 13v4.5M15 13v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span><b>Ventas</b><small>Productos · Stock · Oferta</small></span></button>
+    </div>
+  </div>
 </header>
 
 <div id="aviso-sync" class="aviso hidden">

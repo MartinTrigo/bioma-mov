@@ -38,7 +38,13 @@ document.querySelectorAll('.tabbar button').forEach(btn => {
 function elegirArea(area, entrar = true) {
   if (!document.querySelector(`.tabbar button[data-area="${area}"]`)) area = 'contabilidad';
   try { localStorage.setItem('bioma-area', area); } catch (e) {}
-  document.querySelectorAll('.areas button').forEach(b => b.classList.toggle('active', b.dataset.area === area));
+  document.querySelectorAll('.area-op').forEach(b => b.classList.toggle('active', b.dataset.area === area));
+  // El botón de arriba dice dónde se está, con el ícono y el color del área.
+  const op = document.querySelector(`.area-op[data-area="${area}"]`);
+  $('#area-ico').innerHTML = op.querySelector('svg').outerHTML;
+  $('#area-nombre').textContent = op.querySelector('b').textContent;
+  document.documentElement.dataset.area = area;
+  abrirMenuArea(false);
   document.querySelectorAll('.tabbar button').forEach(b => { b.hidden = b.dataset.area !== area; });
   const activa = document.querySelector('.tabbar button.active');
   if (!entrar && activa && activa.dataset.area === area) return;
@@ -48,7 +54,15 @@ function elegirArea(area, entrar = true) {
     document.querySelector(`.tabbar button[data-area="${area}"]`);
   destino.click();
 }
-document.querySelectorAll('.areas button').forEach(b => b.addEventListener('click', () => elegirArea(b.dataset.area)));
+function abrirMenuArea(abrir) {
+  $('#area-menu').hidden = !abrir;
+  $('#btnArea').setAttribute('aria-expanded', String(abrir));
+}
+$('#btnArea').addEventListener('click', e => { e.stopPropagation(); abrirMenuArea($('#area-menu').hidden); });
+document.querySelectorAll('.area-op').forEach(b => b.addEventListener('click', () => elegirArea(b.dataset.area)));
+// Tocar en cualquier otro lado (o Escape) lo cierra.
+document.addEventListener('click', e => { if (!e.target.closest('.areas')) abrirMenuArea(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') abrirMenuArea(false); });
 (() => {
   let area = 'contabilidad';
   try { area = localStorage.getItem('bioma-area') || area; } catch (e) {}
