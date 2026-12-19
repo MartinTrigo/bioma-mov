@@ -109,16 +109,18 @@ body {
 }
 .topbar-actions { margin-left: auto; display: flex; gap: 8px; }
 .icon-btn {
-  background: none;
-  border: 1.5px solid rgba(255,255,255,.35);
+  /* Como los de AMA Producción: cuadrado relleno, sin borde. */
+  background: rgba(255,255,255,.15);
+  border: none;
   color: var(--cab-tx);
   border-radius: 10px;
   width: 40px;
   height: 40px;
-  font-size: 1.2rem;
+  font-size: 1.4rem;
+  line-height: 1;
   cursor: pointer;
 }
-.icon-btn:active { background: rgba(255,255,255,.18); color: var(--cab-tx); }
+.icon-btn:active { background: rgba(255,255,255,.30); color: var(--cab-tx); }
 
 /* ===== Aviso de sincronización sin configurar ===== */
 .aviso {
@@ -550,7 +552,7 @@ input:focus, select:focus { border-color: var(--marca); }
 .modal-box { width: 100%; max-width: 420px; }
 .modal-box h2 { color: var(--marca-oscuro); font-size: 1.1rem; margin-bottom: 8px; }
 .modal-box label { display: block; font-size: 0.8rem; color: var(--gris); margin-bottom: 10px; }
-.icon-btn.sync-error { border-color: var(--neg); color: var(--neg); }
+.icon-btn.sync-error { background: var(--neg); color: var(--sobre-color); }
 
 /* Punto naranja: hay cambios que la planilla todavía no recibió */
 .icon-btn.pendiente { position: relative; }

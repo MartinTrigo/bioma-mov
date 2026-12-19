@@ -51,9 +51,15 @@ $('#btnTema').addEventListener('click', () => {
   const siguiente = TEMAS[(TEMAS.indexOf(temaGuardado()) + 1) % TEMAS.length];
   try { localStorage.setItem('bioma_tema', siguiente); } catch (e) { /* sin almacenamiento: vale hasta cerrar */ }
   aplicarTema(siguiente);
+  rotularTema();
   toast(`Apariencia ${NOMBRE_TEMA[siguiente]}`);
 });
+// El botón vive en Ajustes (la ruedita, como en AMA Producción) y dice cuál está puesta.
+function rotularTema() {
+  $('#btnTema').textContent = `◐ Apariencia: ${NOMBRE_TEMA[temaGuardado()]}`;
+}
 aplicarTema(temaGuardado());
+rotularTema();
 
 /* ================= Init ================= */
 function initAll() {

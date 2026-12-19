@@ -116,8 +116,11 @@ publica. Al cambiar archivos hay que subir `CACHE` en `sw.js` (`bioma-vN`).
 
 Letra **Figtree** (en `fuentes/`, licencia OFL; la misma que AMA Producción)
 y paleta **vino**, con modo claro y oscuro. El oscuro sigue al teléfono salvo
-que se elija con el botón ◐ de arriba (`bioma_tema` → `data-tema` en
-`<html>`, aplicado en el `<head>` antes de dibujar). **Todo color va por las
+que se elija en **Ajustes** (`bioma_tema` → `data-tema` en
+`<html>`, aplicado en el `<head>` antes de dibujar). **Arriba hay dos
+botones, como en AMA Producción** (19/12): ↻ sincronizar (queda a la vista
+porque la app no se sincroniza sola al abrirse) y la ruedita ⚙ (`#btnExport`,
+abre Ajustes: apariencia, sincronización y respaldo). **Todo color va por las
 variables de `:root` en `styles.css`**, que se redefinen para el oscuro. La
 marca (`--marca*`, vino) no se mezcla con el código de los montos: `--pos`
 verde (ingresos, a favor, pagado), `--tierra` ocre (egresos), `--neg` vino

@@ -30,9 +30,8 @@
     <span class="subtitle">Aplicaciones para el Manejo Agroecológico</span>
   </div>
   <div class="topbar-actions">
-    <button id="btnTema" class="icon-btn" title="Apariencia: como el teléfono, clara u oscura" aria-label="Apariencia">◐</button>
-    <button id="btnSync" class="icon-btn" title="Sincronizar con Drive">↻</button>
-    <button id="btnExport" class="icon-btn" title="Exportar / Respaldo">⭳</button>
+    <button id="btnSync" class="icon-btn" title="Sincronizar con Drive" aria-label="Sincronizar">↻</button>
+    <button id="btnExport" class="icon-btn" title="Ajustes" aria-label="Ajustes">&#9881;</button>
   </div>
 </header>
 
@@ -344,6 +343,9 @@
 <!-- ============ MODAL EXPORT / IMPORT ============ -->
 <div id="modal-export" class="modal hidden">
   <div class="modal-box card">
+    <h2>Ajustes</h2>
+    <button class="btn btn-sec" id="btnTema" title="Como el teléfono, clara u oscura">◐ Apariencia</button>
+    <hr>
     <h2>Sincronización con Drive</h2>
     <p class="hint">Pegá acá la URL del Web App de Google Apps Script (ver README). Todos los dispositivos con la misma URL comparten los datos en tu planilla de Drive.</p>
     <label>URL de sincronización
