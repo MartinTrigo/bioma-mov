@@ -8,21 +8,22 @@ y **qué depende de qué**.
 
 # Lo próximo · al 18/12/2026
 
-## Horas sin importar desde el 14/12 — URGENTE, a mano en el editor
+## Respaldo diario: «Acceso denegado: DriveApp» (19/12)
 
-La tarea de las 3 (`crearRespaldoDiario`) no corre desde el 14/12: faltan
-en Cuentas las horas de todo el equipo desde el 13/12 (DECISIONES 17). En
-el Apps Script de bioma-db, con la cuenta dueña de la tarea:
-1. Pegar el `Code.gs` nuevo y **Implementar → Administrar implementaciones
-   → ✏ → Nueva versión**.
-2. **Ejecuciones**: anotar el error de `crearRespaldoDiario` del 15/12 en
-   adelante (o si no hay ninguna).
-3. **Activadores**: si no está el de `crearRespaldoDiario`, correr
-   `instalarRespaldoDiario` (hace la copia y trae las horas). Si está,
-   correr `crearRespaldoDiario` a mano y leer el error.
-4. Sincronizar la app: Pagos tiene que decir «Horas importadas el …».
-5. Preguntarle a Tomi por las cargas del 29/11 de 24 h en un día (Diana,
-   Toni, Juli): parecen totales de varios días.
+Las horas ya se importan (código nuevo implementado el 19/12: la copia y las
+horas van por separado). Lo que sigue fallando es **la copia del respaldo**,
+desde el 15/12, con `Acceso denegado: DriveApp` (DECISIONES 17). Probar en
+este orden, con la cuenta **huertabioma** (dueña de bioma-db):
+1. Abrir el editor en una ventana de incógnito con **solo** esa cuenta y
+   correr `crearRespaldoDiario` (con varias cuentas abiertas a la vez el
+   editor puede correr con la equivocada y dar este error).
+2. Si sigue: myaccount.google.com → Seguridad → Conexiones con terceros →
+   quitarle el acceso al script de bioma-db, y volver a correrlo aceptando
+   los permisos.
+3. Activadores: la tarea tiene que ser de huertabioma. Si es de otra
+   cuenta, borrarla y correr `instalarRespaldoDiario` con huertabioma.
+Preguntarle a Tomi por las cargas del 29/11 de 24 h en un día (Diana, Toni,
+Juli).
 
 ## Catálogo desde PRECIOS y vista Planilla (18/12) — hecho, falta mirar
 

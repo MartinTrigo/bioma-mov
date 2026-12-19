@@ -307,7 +307,7 @@ la tarea). La importación anota cuándo corrió y hasta qué día llegan las
 horas, y Pagos lo muestra; pasadas 30 horas, en rojo. Pruebas en
 `pruebas-servidor.html` («horas al día», «respaldo diario»).
 
-**La causa de que la tarea dejara de correr no se encontró** desde la
-computadora: no hay clasp y el navegador no tiene la sesión de Google. Hay
-que mirar «Ejecuciones» y «Activadores» del Apps Script de bioma-db con la
-cuenta dueña de la tarea.
+**La causa (19/12):** `Exception: Acceso denegado: DriveApp` al hacer la
+copia (`makeCopy`). Con el código nuevo, la misma corrida importó las horas
+igual: quedaron al día hasta el 18/12. La copia sigue fallando hasta que la
+cuenta que corre el script vuelva a tener permiso de Drive (ver PLAN.md).
