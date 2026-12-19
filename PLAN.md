@@ -6,7 +6,21 @@ y **qué depende de qué**.
 
 ---
 
-# Lo próximo · al 18/12/2026
+# Lo próximo · al 19/12/2026
+
+## Oferta y otros productores (19/12) — falta implementar el script
+
+La pestaña **Oferta** (repartir el stock entre el bolsón y los puntos de venta,
+reemplaza DISTRIBUCION VENTAS) y **Stock → Otros productores** ya están en la
+app. Para que lo cargado se comparta entre teléfonos falta que Martín pegue el
+`Code.gs` nuevo en el editor de bioma-db y haga **Implementar → Administrar
+implementaciones → ✏ → Nueva versión** (API 14, esquema v16: crea las hojas
+«oferta» y «productores»). Hasta entonces lo cargado queda en el teléfono y
+se sube solo después. Pruebas del servidor: 78 en verde.
+
+Para después, si hace falta: que cada productor cargue su stock con un enlace
+propio (Martín eligió por ahora cargarlo nosotros); compartir la oferta como
+imagen; abrir el bolsón vendido en sus componentes con lo que dice la Oferta.
 
 ## Respaldo diario: «Acceso denegado: DriveApp» (19/12)
 

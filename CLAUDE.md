@@ -93,6 +93,8 @@ js/proyeccion.js    lo planificado en AMA Producción × los precios de acá
 js/semana.js        el stock del viernes: Tica (AMA Producción), con precios
                     de venta (Fase 4.7). El bloque de proveedores no tiene
                     fuente: la planilla de Nati se descartó el 10/11
+js/oferta.js        pestaña Oferta (19/12): repartir el stock de la semana
+                    entre el bolsón y los puntos de venta
 js/pagos.js         pestaña Pagos: la cuenta de cada trabajador y registrar
                     sus pagos (se guardan como egresos de sueldos)
 js/respaldo.js      exportar / importar
@@ -312,6 +314,41 @@ entrega (tabla en `PLAN.md`, Fase 4.7).
   la categoría del catálogo; sin producto en el catálogo, Verduras. Sin
   `STOCK_PROVEEDORES_ID` el bloque de proveedores se oculta (su aviso en
   rojo parecía una falla).
+
+## Oferta (19/12) y otros productores
+
+Reemplaza la hoja DISTRIBUCION VENTAS de «Comecialización bioma 26-27» (más
+de 60 columnas con fórmulas rotas, imposible en el celular) y el «Registro
+contenido bolsones» de Jota. **El objetivo es que no sobre nada.**
+
+- **Stock = lo de Tica listo para el jueves + lo de otros productores.** Los
+  nombres se llevan al del catálogo (`productoParaCultivo`), así «Lechuga
+  mantecosa» de Tica y «Lechuga» de Rizoma suman juntas. Un renglón por
+  producto y unidad: lo que tiene kg (o kg por unidad) va en kg; lo contado
+  sin peso, en su unidad (`stockOferta`).
+- **Puntos de venta:** Bolsones, Extras, Cocina Viva, Al Margen, Verdulerías y
+  Otro (`PUNTOS_OFERTA`, elegidos por Martín), más los que se agreguen con ＋.
+  Los que empiezan con «Bols» se arman como bolsón: cuántos bolsones, precio,
+  y la cantidad es la de **un** bolsón (al stock se le descuenta × bolsones).
+  Muestra variedades, kg y el valor a precio de lista contra el del bolsón.
+- Cada producto dice cuánto **queda**: verde si nada, ocre si sobra, rojo si
+  se repartió de más. «todo» le da a un punto todo lo que queda; «÷» lo
+  reparte entre los bolsones (para abajo, a 50 g o a la unidad).
+- **Resumen**: la tabla de DISTRIBUCION VENTAS (hay · cada punto · queda), con
+  la plata a lista por punto. Se comparte como texto o se baja en CSV; cada
+  punto comparte su lista (el bolsón, como para publicarlo).
+- Se guarda en `db.oferta` → hoja **«oferta»** (API 14): un renglón por
+  semana + punto + producto; el renglón del punto sin producto guarda
+  bolsones (cantidad), precio y lista. Se escribe mientras se tipea y se
+  sincroniza 4 s después del último cambio (`sincronizarPronto`).
+- **Otros productores** (Stock, abajo): los cargamos nosotros (decisión de
+  Martín del 19/12), en `db.productores` → hoja **«productores»**: productor,
+  producto, cantidad, unidad, kg por unidad, lo que les pagamos. «Copiar lo
+  de la semana anterior» si la semana está vacía.
+- Las dos hojas: semana como **texto** (formato puesto antes de escribir) y
+  solo las últimas 8 semanas viajan a la app (`VENTANA_SEMANAS`,
+  `semanasDesde`). Contra un script anterior a API 14 lo cargado queda en el
+  teléfono y se reenvía (`faltan`).
 
 ## Estado actual
 

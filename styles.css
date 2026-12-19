@@ -764,3 +764,45 @@ input:focus, select:focus { border-color: var(--marca); }
 .stock-botones .btn-mini { flex: 1; padding: 9px 6px; font-size: .9rem; }
 .stock-compartir p.hint { margin: 6px 0 0; }
 .stock-compartir a { color: var(--marca); }
+
+/* Otros productores, en Stock (19/12) */
+.prod-bloque { border: 1px solid var(--linea); border-radius: 10px; margin: 8px 0; overflow: hidden; }
+.prod-cab { background: var(--marca-suave); color: var(--marca-oscuro); padding: 6px 10px; }
+.prod-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 7px 10px; border-top: 1px solid var(--linea); }
+.prod-fila small { display: block; color: var(--gris); }
+.icon-x { background: none; border: none; color: var(--gris-claro); font-size: 1rem; cursor: pointer; padding: 4px 6px; }
+.prod-alta { margin-top: 10px; }
+.prod-alta summary { cursor: pointer; color: var(--marca); font-weight: 600; padding: 6px 0; }
+#btnCopiarProductores { margin: 6px 0; }
+
+/* Oferta (19/12) */
+.of-puntos { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0 10px; scrollbar-width: none; }
+.of-chip { flex: none; border: 1px solid var(--marca); background: var(--blanco); color: var(--marca);
+  border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
+.of-chip.activo { background: var(--marca); color: var(--sobre-color); }
+.of-chip.of-mas { font-weight: 700; }
+.of-tabla td { vertical-align: middle; }
+.of-tabla small { display: block; color: var(--gris); }
+.of-tabla .en-linea { display: inline; }
+.of-tabla tr.of-con td:first-child b { color: var(--marca-oscuro); }
+.of-celda { white-space: nowrap; }
+.of-cant { width: 4.6em; padding: 6px; text-align: right; font: inherit; border: 1px solid var(--linea);
+  border-radius: 8px; background: var(--blanco); color: var(--tinta); }
+.of-cant:focus { outline: 2px solid var(--marca); border-color: transparent; }
+.of-uni { display: block; font-size: .72rem; }
+.of-resto { border: 1px solid var(--linea); background: none; color: var(--marca); border-radius: 8px;
+  padding: 4px 8px; font: inherit; font-size: .8rem; cursor: pointer; }
+.of-plata { color: var(--pos) !important; font-weight: 600; margin-top: 2px; }
+.of-queda { font-weight: 600; }
+.of-justo { color: var(--pos) !important; }
+.of-sobra { color: var(--tierra) !important; }
+.of-pasado { color: var(--neg) !important; }
+.of-totales { margin: 4px 0 8px; }
+.of-agregar { margin-top: 10px; }
+#btnCopiarPunto { margin: 0 0 8px; }
+.of-resumen th, .of-resumen td { white-space: nowrap; }
+.of-resumen td:first-child { white-space: normal; min-width: 7em; }
+.of-ir { background: none; border: none; color: var(--marca); font: inherit; font-size: .72rem; cursor: pointer;
+  text-decoration: underline; padding: 0; }
+.of-resumen tfoot td { border-top: 2px solid var(--linea); }

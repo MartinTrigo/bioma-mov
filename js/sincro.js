@@ -26,6 +26,10 @@ const ENVIO_COMPLETO_CADA = 24 * 60 * 60 * 1000;
    todos. Sin este tope, una temporada entera viajaría en cada sincronización
    y en cada carga del teléfono. */
 const VENTANA_VENTAS = 300;
+/* Desde acá el servidor guarda la oferta de cada semana y el stock de otros
+   productores (hojas «oferta» y «productores»). Contra uno anterior se
+   conservan en el dispositivo y se vuelven a mandar. */
+const API_OFERTA = 14;
 
 let sincronizando = false;
 
@@ -77,6 +81,8 @@ async function sincronizar(silencioso) {
         deudas: elegir(db.deudas),
         productos: elegir(db.productos),
         ventas: elegir(db.ventas),
+        oferta: elegir(db.oferta),
+        productores: elegir(db.productores),
         borrados: db.borrados,
         conceptos: conceptosEnviados,
         // Las firmas de lo que ya está en el dispositivo. El envío completo de
@@ -101,7 +107,9 @@ async function sincronizar(silencioso) {
       ...(remoto.movimientos || []).map(x => x.id),
       ...(remoto.deudas || []).map(x => x.id),
       ...(remoto.productos || []).map(x => x.id),
-      ...(remoto.ventas || []).map(x => x.id)
+      ...(remoto.ventas || []).map(x => x.id),
+      ...(remoto.oferta || []).map(x => x.id),
+      ...(remoto.productores || []).map(x => x.id)
     ]);
     const conservar = x => !idsRemotos.has(x.id) && !tumbas.has(x.id);
     /* Lo que el dispositivo tiene y la planilla no devolvió (y no tiene
@@ -155,6 +163,17 @@ async function sincronizar(silencioso) {
       db.ventas = ventas.slice(-VENTANA_VENTAS);
       db.ventasTotal = remoto.ventasTotal || db.ventas.length;
     }
+    /* Oferta y productores: la respuesta trae solo las últimas semanas
+       (semanasDesde). Lo más viejo no se reclama ni se guarda acá. */
+    if (remoto.api >= API_OFERTA) {
+      const desde = String(remoto.semanasDesde || '');
+      const reciente = x => String(x.semana || '') >= desde;
+      if (!igual.has('oferta')) db.oferta = unir(remoto.oferta || [], db.oferta, reciente).filter(reciente);
+      if (!igual.has('productores')) db.productores = unir(remoto.productores || [], db.productores, reciente).filter(reciente);
+    } else {
+      // El script todavía no las guarda: que sigan esperando para subir.
+      [...db.oferta, ...db.productores].forEach(x => faltan.push(x.id));
+    }
     /* Las horas son de solo lectura: se cargan en su propia planilla y la
        app solo las muestra. Por eso se reemplazan enteras, sin fusionar. */
     if (Array.isArray(remoto.horas)) db.horas = remoto.horas;
@@ -170,7 +189,7 @@ async function sincronizar(silencioso) {
        juntan, y sin esto una edición hecha en vuelo quedaba marcada como
        subida (encontrado el 01/10 en las pruebas). */
     if (borradosEnVuelo.size ||
-        [db.movimientos, db.deudas, db.productos, db.ventas].some(l => l.some(x => (x.mod || 0) >= enviadoEn))) {
+        [db.movimientos, db.deudas, db.productos, db.ventas, db.oferta, db.productores].some(l => l.some(x => (x.mod || 0) >= enviadoEn))) {
       quedaAlgoSinSubir = true;
     }
 

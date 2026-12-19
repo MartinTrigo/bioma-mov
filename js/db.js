@@ -53,6 +53,14 @@ function estadoInicial() {
        renglones de una misma operación. La app guarda solo los últimos
        (VENTANA_VENTAS): la planilla los conserva todos. */
     ventas: [],
+    /* Oferta (19/12): cómo se reparte el stock de cada semana entre los
+       puntos de venta. {id, semana, punto, producto, cantidad, unidad,
+       precio, lista, obs, mod}; el renglón sin producto es el del punto
+       (en un bolsón: cantidad = cuántos bolsones, precio = el del bolsón). */
+    oferta: [],
+    /* Lo que ofrecen otros productores cada semana: {id, semana, productor,
+       producto, cantidad, unidad, peso, precio, obs, mod}. */
+    productores: [],
     /* Horas de trabajo, traídas de la planilla de registro. Son solo de
        lectura: se corrigen en su planilla de origen, no acá. */
     horas: [],
@@ -87,6 +95,8 @@ function normalizar(d) {
   d.deudas = d.deudas || [];
   d.productos = d.productos || [];
   d.ventas = d.ventas || [];
+  d.oferta = d.oferta || [];
+  d.productores = d.productores || [];
   d.horas = d.horas || [];
   d.trabajadores = d.trabajadores || [];
   d.borrados = d.borrados || [];

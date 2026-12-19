@@ -207,9 +207,17 @@ function grupoDeStock(g) {
 
 /* ================= Dibujo ================= */
 
+// La semana que se está mirando: la del relevamiento traído, o la de hoy.
+function semanaDeStock() {
+  const prov = semanaDatos && semanaDatos.r && semanaDatos.r.proveedores;
+  return (prov && prov.semana) || viernesDe(hoy());
+}
+
 function renderSemana() {
   const cont = $('#semana-contenido');
   if (!cont) return;
+  renderProductores();
+  if (typeof alCambiarStock === 'function') alCambiarStock();
   const selLista = $('#semana-lista');
   if (!selLista.options.length) {
     selLista.innerHTML = db.listas.map(l => `<option value="${esc(l.clave)}">${esc(l.nombre)}</option>`).join('');
@@ -592,4 +600,119 @@ async function imagenStock(s) {
     }
   });
   return new Promise((ok, mal) => lienzo.toBlob(b => (b ? ok(b) : mal(new Error('sin imagen'))), 'image/png'));
+}
+
+/* ================= Otros productores (19/12) =================
+   Lo que nos cuentan que tienen Tierra Linda, Foco Verde, Rizoma, La
+   Milpa…: se carga acá, se guarda en bioma-db (hoja «productores») y se suma
+   al stock de la Oferta, para el bolsón o para vender como extra. */
+const PRODUCTORES_CONOCIDOS = ['Tierra Linda', 'Foco Verde', 'Rizoma', 'La Milpa'];
+const UNIDADES_PRODUCTOR = ['kg', 'atado', 'unidad', 'frasco', 'bandeja', 'maple', 'bolsa', 'litro'];
+
+function productoresDe(semana) {
+  return db.productores.filter(x => x.semana === semana);
+}
+
+function cantidadProductorTexto(x) {
+  const c = num(x.cantidad).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+  if (clave(x.unidad) === 'kg') return `${c} kg`;
+  return `${c} ${plural(x.unidad || 'unidad', num(x.cantidad))}${num(x.peso) ? ` de ${pesoTexto(num(x.peso))}` : ''}`;
+}
+
+function renderProductores() {
+  const cont = $('#semana-productores');
+  if (!cont) return;
+  const semana = semanaDeStock();
+  const lista = productoresDe(semana);
+  const nombres = [...new Set([...PRODUCTORES_CONOCIDOS, ...db.productores.map(x => x.productor)].filter(Boolean))];
+  const porProductor = {};
+  lista.forEach(x => (porProductor[x.productor] = porProductor[x.productor] || []).push(x));
+  // La semana anterior que tenga algo, para copiarla.
+  const anterior = [...new Set(db.productores.map(x => x.semana))].filter(s => s < semana).sort().pop();
+  const viejo = db.apiServidor && db.apiServidor < API_OFERTA;
+
+  cont.innerHTML = `
+    <h3 class="sem-titulo">Otros productores · ${lista.length} producto(s)</h3>
+    <p class="hint">Lo que nos ofrecen otros colectivos esta semana. Se suma al stock de la Oferta.</p>
+    ${viejo ? '<p class="hint alerta">El script de bioma-db todavía no guarda esto: queda en este teléfono hasta que se implemente la nueva versión.</p>' : ''}
+    ${Object.keys(porProductor).sort((a, b) => a.localeCompare(b, 'es')).map(nombre => `
+      <div class="prod-bloque">
+        <div class="prod-cab"><b>${esc(nombre)}</b></div>
+        ${porProductor[nombre].map(x => `<div class="prod-fila">
+          <span><b>${esc(x.producto)}</b> <small>${esc(cantidadProductorTexto(x))}${
+            num(x.precio) ? ` · le pagamos ${fmt(x.precio)}${clave(x.unidad) === 'kg' ? '/kg' : ' c/u'}` : ''}${
+            x.obs ? ` · ${esc(x.obs)}` : ''}</small></span>
+          <button type="button" class="icon-x" data-borrar-prod="${esc(x.id)}" title="Quitar" aria-label="Quitar">✕</button>
+        </div>`).join('')}
+      </div>`).join('') || '<p class="empty">Todavía no cargaste nada de otros productores esta semana.</p>'}
+    ${!lista.length && anterior ? `<button type="button" class="btn-mini" id="btnCopiarProductores">
+      Copiar lo de la semana del ${diaCorto(anterior)}</button>` : ''}
+    <details class="prod-alta" ${lista.length ? '' : 'open'}>
+      <summary>＋ Agregar lo que ofrece un productor</summary>
+      <div class="row">
+        <label>Productor <input id="prod-productor" list="dl-productores" autocomplete="off"></label>
+        <label>Producto <input id="prod-producto" list="dl-prod-catalogo" autocomplete="off"></label>
+      </div>
+      <div class="row">
+        <label>Cantidad <input id="prod-cantidad" inputmode="decimal" autocomplete="off"></label>
+        <label>Unidad <select id="prod-unidad">${UNIDADES_PRODUCTOR.map(u => `<option>${u}</option>`).join('')}</select></label>
+      </div>
+      <div class="row">
+        <label>Kg por unidad <small>(si se sabe)</small> <input id="prod-peso" inputmode="decimal" autocomplete="off"></label>
+        <label>Le pagamos ($ por unidad) <input id="prod-precio" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <label>Nota <input id="prod-obs" autocomplete="off" placeholder="hasta el miércoles, variedad…"></label>
+      <button type="button" class="btn" id="btnAgregarProductor">Agregar</button>
+      <datalist id="dl-productores">${nombres.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <datalist id="dl-prod-catalogo">${db.productos.filter(p => p.activo !== false && categoriaDe(p) !== 'bolsón')
+        .map(p => `<option value="${esc(p.nombre)}">`).join('')}</datalist>
+    </details>`;
+
+  cont.querySelectorAll('[data-borrar-prod]').forEach(b => b.addEventListener('click', () => {
+    const i = db.productores.findIndex(x => x.id === b.dataset.borrarProd);
+    if (i < 0) return;
+    sepultar(db.productores[i].id);
+    db.productores.splice(i, 1);
+    guardarProductores();
+  }));
+  const copiar = $('#btnCopiarProductores');
+  if (copiar) copiar.addEventListener('click', () => {
+    db.productores.filter(x => x.semana === anterior).forEach(x =>
+      db.productores.push({ ...x, id: uid(), semana, mod: Date.now() }));
+    guardarProductores();
+    toast('Copiado: corregí las cantidades de esta semana');
+  });
+  $('#btnAgregarProductor').addEventListener('click', () => {
+    const productor = $('#prod-productor').value.trim();
+    const producto = $('#prod-producto').value.trim();
+    const cantidad = num($('#prod-cantidad').value);
+    if (!productor || !producto) { toast('Falta el productor o el producto'); return; }
+    if (!(cantidad > 0)) { toast('Falta la cantidad'); return; }
+    db.productores.push({ id: uid(), semana, productor, producto, cantidad,
+      unidad: $('#prod-unidad').value, peso: num($('#prod-peso').value) || '',
+      precio: num($('#prod-precio').value) || '', obs: $('#prod-obs').value.trim(), mod: Date.now() });
+    guardarProductores();
+    // Queda abierto y con el productor puesto: suele cargar varios seguidos.
+    setTimeout(() => {
+      const d = $('#semana-productores details'); if (d) d.open = true;
+      $('#prod-productor').value = productor;
+      $('#prod-producto').focus();
+    }, 0);
+  });
+}
+
+function guardarProductores() {
+  save();
+  renderProductores();
+  if (typeof alCambiarStock === 'function') alCambiarStock();
+  sincronizarPronto();
+}
+
+/* Sincronizar unos segundos después del último cambio: al repartir la
+   oferta se tocan muchas cantidades seguidas, y una sincronización por cada
+   una haría esperar. */
+let sincroPronto = null;
+function sincronizarPronto() {
+  clearTimeout(sincroPronto);
+  sincroPronto = setTimeout(() => sincronizar(true), 4000);
 }

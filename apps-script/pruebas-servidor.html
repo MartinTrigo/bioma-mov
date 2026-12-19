@@ -45,6 +45,8 @@ function planillaBase() {
     ventas: [['id', 'venta', 'fecha', 'cliente', 'lista', 'producto', 'presentación', 'unidad', 'cantidad', 'kg', 'precio', 'subtotal', 'origen', 'observaciones', 'mod'],
       ['v1', 'i1', F('2026-08-01'), 'Feria Puelo', 'chacra', 'Acelga', '', 'kg', 2, 2, 3000, 6000, 'manual', '', 100],
       ['v2', 'i2', F('2026-08-10'), 'CSA', 'chacra', 'Miel', '500 g', 'frasco', 1, 0.5, 9000, 9000, 'manual', '', 100]],
+    oferta: [['id', 'semana (viernes)', 'punto de venta', 'producto', 'cantidad', 'unidad', 'precio', 'lista', 'observaciones', 'mod']],
+    productores: [['id', 'semana (viernes)', 'productor', 'producto', 'cantidad', 'unidad', 'kg por unidad', 'precio que pagamos', 'observaciones', 'mod']],
     borrados: [['id', 'mod']],
     conceptos: [['ingresos', 'egresos'], ['Feria Puelo', 'semillas'], ['CSA', 'flete'], ['Peninsula', '']],
     listas: [['clave', 'nombre', 'ajuste %'], ['chacra', 'Chacra', 0], ['comarca', 'Comarca', 30]],
@@ -145,7 +147,7 @@ async function cargar(ruta) {
 
 (async () => {
   try {
-    PROPS.esquema = 'v15';   // planilla ya migrada: asegurarEsquema_ no rehace nada
+    PROPS.esquema = 'v16';   // planilla ya migrada: asegurarEsquema_ no rehace nada
     // 1) El código anterior, si está (solo para comparar; no se publica).
     let antes = null;
     try {
@@ -162,7 +164,7 @@ async function cargar(ruta) {
 
     // 2) El código actual.
     await cargar('Code.gs');
-    igual('el servidor dice API 13', API, 13);
+    igual('el servidor dice API 14', API, 14);
     const ahora = {};
     for (const [n, fn] of Object.entries(ESCENARIOS)) {
       const { r: resp, escrituras } = fn();
@@ -237,8 +239,8 @@ async function cargar(ruta) {
       const r1 = sincronizarCon(pedido()).r;
       const r2 = sincronizarCon(pedido({ firmas: r1.firmas })).r;
       igual('firmas: sin cambios, la respuesta no repite ninguna lista',
-        [r2.sinCambios.slice().sort(), ['movimientos', 'deudas', 'productos', 'ventas', 'borrados'].filter((k) => k in r2)],
-        [['borrados', 'deudas', 'movimientos', 'productos', 'ventas'], []]);
+        [r2.sinCambios.slice().sort(), ['movimientos', 'deudas', 'productos', 'ventas', 'oferta', 'productores', 'borrados'].filter((k) => k in r2)],
+        [['borrados', 'deudas', 'movimientos', 'oferta', 'productores', 'productos', 'ventas'], []]);
       cierto('firmas: la respuesta sin cambios es chica', JSON.stringify(r2).length < 1500, JSON.stringify(r2).length);
       // Una corrección hecha a mano en la planilla (sin tocar el mod) llega igual.
       PLANILLA.hojas.ingresos.datos.find((f) => f[0] === 'i2')[3] = 2999;
@@ -321,7 +323,7 @@ async function cargar(ruta) {
       sincronizarCon(pedido());
       igual('pagos: la migración suma las columnas a egresos y crea las hojas pagos y cuentas',
         [PLANILLA.hojas.egresos.datos[0].slice(7), !!PLANILLA.hojas.pagos, !!PLANILLA.hojas.cuentas, PROPS.esquema],
-        [['medio de pago', 'horas hasta'], true, true, 'v15']);
+        [['medio de pago', 'horas hasta'], true, true, 'v16']);
       const segunda = sincronizarCon(pedido());
       igual('pagos: migrada, la sincronización siguiente no escribe nada', segunda.escrituras, 0);
 
@@ -387,7 +389,7 @@ async function cargar(ruta) {
         respuestaComparable(r1.r), respuestaComparable(antesR));
       igual('productos v15: se sacan las bandas y quedan 3 reglas por categoría',
         [(hp.bandas || []).length, hp.reglas.length], [0, Object.keys(COLOR_CATEGORIA).length * 3]);
-      igual('productos v15: queda anotada la versión', PROPS.esquema, 'v15');
+      igual('productos v15: queda anotada la versión', PROPS.esquema, 'v16');
       igual('productos v15: la sincronización siguiente no escribe nada', sincronizarCon(pedido()).escrituras, 0);
 
       // Una regla que puso otra persona se conserva al rehacer el formato.
@@ -535,6 +537,35 @@ async function cargar(ruta) {
       cierto('respaldo diario: si falla la copia, las horas se importan igual', !!horasAl_(), horasAl_());
       cierto('respaldo diario: la falla de la copia termina en error (se ve en Ejecuciones)',
         /Respaldo: .*Drive lleno/.test(lanzo) && !/Horas:/.test(lanzo), lanzo);
+
+      /* 19/12, API 14: la oferta de cada semana y lo de otros productores. */
+      {
+        PROPS.esquema = 'v15';
+        nuevaPlanilla(planillaBase());
+        const hoyIso = Utilities.formatDate(new Date());
+        const viejo = '2026-01-02';
+        const r1 = sincronizarCon(pedido({
+          oferta: [{ id: 'o1', semana: hoyIso, punto: 'Bolsones', producto: '', cantidad: 30, unidad: '', precio: 24000, lista: 'bariloche', obs: '', mod: 900 },
+                   { id: 'o2', semana: hoyIso, punto: 'Bolsones', producto: 'Acelga', cantidad: 0.5, unidad: 'kg', precio: '', lista: '', obs: '', mod: 900 },
+                   { id: 'o3', semana: viejo, punto: 'Extras', producto: 'Papa', cantidad: 4, unidad: 'kg', precio: '', lista: '', obs: '', mod: 900 }],
+          productores: [{ id: 'q1', semana: hoyIso, productor: 'Rizoma', producto: 'Zanahoria', cantidad: 20, unidad: 'kg', peso: '', precio: 2000, obs: '', mod: 900 }]
+        }));
+        igual('oferta v16: la migración crea las hojas oferta y productores', [!!PLANILLA.hojas.oferta, !!PLANILLA.hojas.productores, PROPS.esquema], [true, true, 'v16']);
+        igual('oferta: los renglones quedan en la hoja, con la semana como texto',
+          PLANILLA.hojas.oferta.datos.slice(1).map((f) => [f[0], f[1], f[3]]).sort(),
+          [['o1', hoyIso, ''], ['o2', hoyIso, 'Acelga'], ['o3', viejo, 'Papa']]);
+        igual('oferta: vuelven a la app las semanas recientes, no las viejas',
+          r1.r.oferta.map((x) => x.id).sort(), ['o1', 'o2']);
+        igual('productores: queda en su hoja y vuelve a la app', [PLANILLA.hojas.productores.datos.length - 1, r1.r.productores.map((x) => x.id)], [1, ['q1']]);
+        // Una tumba saca el renglón de la hoja.
+        const r2 = sincronizarCon(pedido({ borrados: [{ id: 'o2', mod: 950 }] }));
+        igual('oferta: borrar saca el renglón', [PLANILLA.hojas.oferta.datos.some((f) => f[0] === 'o2'), r2.r.oferta.some((x) => x.id === 'o2')], [false, false]);
+        // Cargado a mano en la planilla (sin id, la semana como fecha): se lee y se completa.
+        PLANILLA.hojas.productores.datos.push(['', F(hoyIso), 'La Milpa', 'Papa', 15, 'kg', '', 1200, '', '']);
+        const r3 = sincronizarCon(pedido()).r;
+        const milpa = r3.productores.find((x) => x.productor === 'La Milpa');
+        igual('productores: un renglón cargado a mano llega con id y la semana en texto', [!!(milpa && milpa.id), milpa && milpa.semana], [true, hoyIso]);
+      }
 
       /* 10/10, objetivo 6: el equipo para elegir a quién se le paga sale de
          Config (nombre con tarifa), sin las filas genéricas ni la nota. */

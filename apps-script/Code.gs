@@ -29,7 +29,8 @@
 // Versión del protocolo. La app rechaza las respuestas que no la traigan:
 // así una implementación vieja que haya quedado publicada no puede
 // sobrescribir los datos del teléfono con un esquema que ya no existe.
-var API = 13; // 9: action 'proyeccion' · 10: presentación al público · 11: escribe por cambios
+var API = 14; // 14: oferta y productores (19/12)
+var API_13_NOTA_ = 13; // 9: action 'proyeccion' · 10: presentación al público · 11: escribe por cambios
            // 12: no repite las listas que la app ya tiene (firmas) · 13: action 'semana'
 
 /* Cuántos renglones de venta viaja la app. La hoja las guarda todas; el
@@ -62,8 +63,21 @@ var COLUMNAS = {
   ventas: ['id', 'venta', 'fecha', 'cliente', 'lista', 'producto',
            'presentacion', 'unidad', 'cantidad', 'kg', 'precio', 'subtotal',
            'origen', 'obs', 'mod'],
+  /* Oferta (19/12, API 14): cómo se reparte el stock de una semana entre los
+     puntos de venta. Un renglón por punto + producto con la cantidad (en un
+     bolsón, la de UN bolsón). El renglón del punto sin producto guarda en
+     cantidad cuántos bolsones y en precio el del bolsón. */
+  oferta: ['id', 'semana', 'punto', 'producto', 'cantidad', 'unidad', 'precio', 'lista', 'obs', 'mod'],
+  /* Lo que nos ofrecen otros productores (Tierra Linda, Rizoma…) en una
+     semana: se suma al stock para armar la oferta. precio = lo que les
+     pagamos por unidad; peso = kg por unidad, si se sabe. */
+  productores: ['id', 'semana', 'productor', 'producto', 'cantidad', 'unidad', 'peso', 'precio', 'obs', 'mod'],
   borrados: ['id', 'mod']
 };
+
+/* A la app viajan solo las últimas semanas de oferta y productores: la
+   planilla las conserva todas. */
+var VENTANA_SEMANAS = 8;
 
 // Rubros del catálogo. "bolsón" es un producto compuesto: se vende como
 // unidad y además se abre en lo que lleva adentro (ver PLAN.md, Fase 4).
@@ -81,6 +95,10 @@ var ENCABEZADOS = {
   ventas: ['id', 'venta', 'fecha', 'cliente', 'lista', 'producto',
            'presentación', 'unidad', 'cantidad', 'kg', 'precio', 'subtotal',
            'origen', 'observaciones', 'mod'],
+  oferta: ['id', 'semana (viernes)', 'punto de venta', 'producto', 'cantidad', 'unidad',
+           'precio', 'lista', 'observaciones', 'mod'],
+  productores: ['id', 'semana (viernes)', 'productor', 'producto', 'cantidad', 'unidad',
+                'kg por unidad', 'precio que pagamos', 'observaciones', 'mod'],
   borrados: ['id', 'mod'],
   conceptos: ['ingresos', 'egresos'],
   listas: ['clave', 'nombre', 'ajuste %']
@@ -177,6 +195,8 @@ function sincronizar_(entrada) {
      fusionan contra la hoja completa (que las conserva todas) y se devuelven
      solo las últimas, para que el teléfono no se baje una temporada entera. */
   var ventas = fusionar_(estado.ventas, entrada.ventas || [], borrados);
+  var oferta = fusionar_(estado.oferta, entrada.oferta || [], borrados);
+  var productores = fusionar_(estado.productores, entrada.productores || [], borrados);
 
   /* La hoja "conceptos" es la fuente de verdad. La app solo aporta los
      agregados con "+ agregar nuevo…".
@@ -212,6 +232,8 @@ function sincronizar_(entrada) {
   guardarCambios_('deudas', entrada.deudas || [], borrados, {});
   guardarCambios_('productos', entrada.productos || [], borrados, {});
   guardarCambios_('ventas', entrada.ventas || [], borrados, {});
+  guardarCambios_('oferta', entrada.oferta || [], borrados, {});
+  guardarCambios_('productores', entrada.productores || [], borrados, {});
   agregarBorrados_(tumbasNuevas);
   if (JSON.stringify(conceptos) !== JSON.stringify(estado.conceptos)) escribirConceptos_(conceptos);
   // El flujo y los gráficos solo cambian si cambió algún ingreso o egreso.
@@ -231,6 +253,7 @@ function sincronizar_(entrada) {
   var salida = {
     api: API,
     ventasTotal: ventas.length,
+    semanasDesde: semanasDesde_(),
     horas: resumirHoras_(),
     trabajadores: trabajadores_(),
     horasAl: horasAl_(),
@@ -259,6 +282,8 @@ function sincronizar_(entrada) {
     deudas: [deudas, estado.deudas],
     productos: [productos, estado.productos],
     ventas: [ventas.slice(-VENTANA_VENTAS), estado.ventas.slice(-VENTANA_VENTAS)],
+    oferta: [recientes_(oferta), recientes_(estado.oferta)],
+    productores: [recientes_(productores), recientes_(estado.productores)],
     borrados: [listaBorrados, estado.borrados]
   };
   Object.keys(partes).forEach(function (k) {
@@ -280,8 +305,21 @@ var CAMPOS_FIRMA = {
   deudas: COLUMNAS.deudas,
   productos: COLUMNAS.productos,
   ventas: COLUMNAS.ventas,
+  oferta: COLUMNAS.oferta,
+  productores: COLUMNAS.productores,
   borrados: ['id', 'mod']
 };
+
+/* Desde qué viernes viajan la oferta y los productores (VENTANA_SEMANAS). */
+function semanasDesde_() {
+  var d = new Date();
+  d.setDate(d.getDate() - 7 * VENTANA_SEMANAS);
+  return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+}
+function recientes_(lista) {
+  var desde = semanasDesde_();
+  return lista.filter(function (o) { return String(o.semana || '') >= desde; });
+}
 
 function textoFirma_(v) {
   if (v == null) return '';
@@ -369,7 +407,9 @@ function unirConceptos_(existentes, entrantes) {
    azar por si dos pedidos caen en el mismo milisegundo. */
 var CONTADOR_MANUAL_ = 0;
 function idManual_() {
-  return 'man' + Date.now().toString(36) + (CONTADOR_MANUAL_++).toString(36) +
+  // Con un punto entre el contador y el azar: pegados, "1"+"2a" y "12"+"a"
+  // daban el mismo id (lo encontró la prueba de los 500 ids, 19/12).
+  return 'man' + Date.now().toString(36) + (CONTADOR_MANUAL_++).toString(36) + '.' +
     Math.floor(Math.random() * 1296).toString(36);
 }
 
@@ -667,6 +707,8 @@ function leerEstado_() {
     deudas: leerDatos_('deudas', null),
     productos: leerProductos_(),
     ventas: leerVentas_(),
+    oferta: leerSemanal_('oferta', 'punto'),
+    productores: leerSemanal_('productores', 'producto'),
     borrados: leerBorrados_(),
     conceptos: leerConceptos_(),
     listas: leerListas_()
@@ -754,6 +796,54 @@ function leerVentas_() {
     filas.push(obj);
   }
   return filas;
+}
+
+/* Oferta y productores: un renglón por semana. Tolera filas escritas a
+   mano (sin id ni mod, la semana como fecha). `requerido`: el campo sin el
+   cual el renglón no dice nada. */
+function leerSemanal_(nombre, requerido) {
+  var h = hoja_(nombre);
+  var valores = h.getDataRange().getValues();
+  var cols = COLUMNAS[nombre];
+  var filas = [];
+  for (var i = 1; i < valores.length; i++) {
+    var v = valores[i];
+    var obj = {};
+    for (var j = 0; j < cols.length; j++) obj[cols[j]] = v[j];
+    var semanaEraFecha = obj.semana instanceof Date;
+    obj.semana = normFecha_(obj.semana);
+    obj[requerido] = String(obj[requerido] || '').trim();
+    if (!obj.semana || !obj[requerido]) continue;
+    var idLeido = String(obj.id || '').trim();
+    var faltaba = !idLeido || !Number(obj.mod) || semanaEraFecha;
+    obj.id = idLeido || idManual_();
+    obj.mod = Number(obj.mod) || Date.now();
+    ['punto', 'productor', 'producto', 'unidad', 'lista', 'obs'].forEach(function (k) {
+      if (k in obj) obj[k] = String(obj[k] == null ? '' : obj[k]).trim();
+    });
+    ['cantidad', 'precio', 'peso'].forEach(function (k) {
+      if (k in obj) obj[k] = obj[k] === '' ? '' : normMonto_(obj[k]);
+    });
+    if (faltaba) marcarParaNormalizar_(nombre, i + 1, obj, idLeido);
+    filas.push(obj);
+  }
+  return filas;
+}
+
+/* Las hojas de oferta y productores, con la semana como TEXTO (formato
+   puesto antes de escribir: si no, la planilla la convierte en fecha en
+   unas filas sí y en otras no, como pasó con los meses de las horas). */
+function estilizarSemanal_(nombre, color, suave) {
+  var h = hoja_(nombre);
+  var cols = COLUMNAS[nombre];
+  h.setTabColor(color);
+  h.setFrozenRows(1);
+  h.getRange(1, 1, 1, cols.length).setValues([ENCABEZADOS[nombre]])
+    .setBackground(color).setFontColor(COLOR.blanco).setFontWeight('bold');
+  h.getRange(2, 1, Math.max(h.getMaxRows() - 1, 1), 2).setNumberFormat('@');
+  h.getRange(2, cols.indexOf('mod') + 1, Math.max(h.getMaxRows() - 1, 1)).setNumberFormat('0');
+  h.hideColumns(1);
+  h.hideColumns(cols.indexOf('mod') + 1);
 }
 
 // "SI", "TRUE", 1, vacío → activo. Solo "NO"/"FALSE"/0 lo desactivan.
@@ -1010,6 +1100,13 @@ function asegurarEsquema_() {
     estilizarProductos_();
     ordenarProductos_(hoja_('productos'));
     props.setProperty('esquema', 'v15');
+  }
+  /* v16 (19/12): las hojas de la oferta de cada semana y de lo que ofrecen
+     otros productores. */
+  if (n < 16) {
+    estilizarSemanal_('oferta', COLOR.verde, COLOR.verdeClaro);
+    estilizarSemanal_('productores', COLOR.tierra, COLOR.tierraClaro);
+    props.setProperty('esquema', 'v16');
   }
   /* Reparación de los efectos de una versión vieja del script (hoja
      "movimientos" recreada, conceptos vueltos al formato tipo|nombre).
