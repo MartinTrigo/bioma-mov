@@ -220,7 +220,8 @@ No volver a discutirlas salvo que el usuario las reabra (detalle en `PLAN.md`):
 ## Productos: presentación al público
 
 Elegida una lista (Comarca, Bariloche…), la pestaña muestra **esa lista
-sola** con cuatro columnas: producto, precio por kg, presentación y precio.
+sola** con cuatro columnas: producto, precio por kg, presentación y precio,
+**agrupada por categoría con un título por grupo** (19/12), como la Planilla.
 Es la que se comparte y se descarga.
 
 - La presentación es el campo **`publico`**: cuántos kg lleva la unidad que se

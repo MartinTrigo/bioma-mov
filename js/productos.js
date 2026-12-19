@@ -308,7 +308,13 @@ function renderProductos() {
   }
   if (lista === PLANILLA) { renderPlanilla(cont, items, editable); return; }
 
-  const filas = items.map(p => {
+  /* Agrupada por categoría con su título, como la Planilla (19/12, pedido
+     de Martín): con «todas las categorías» se leía como una sola lista. */
+  const porCat = {};
+  items.forEach(p => { (porCat[categoriaDe(p)] = porCat[categoriaDe(p)] || []).push(p); });
+  const cats = [...CATEGORIAS.filter(c => porCat[c]),
+    ...Object.keys(porCat).filter(c => !CATEGORIAS.includes(c))];
+  const filaDe = p => {
     const pk = precioKgDe(p, lista);
     const conPrecio = num(p.chacra) > 0;
     const fijado = lista !== 'chacra' && precioFijado(p, lista);
@@ -325,14 +331,16 @@ function renderProductos() {
     return `<tr class="${p.activo === false ? 'inactivo' : ''}">
       <td class="prod-nom" data-editar="${esc(p.id)}" title="Editar el producto">
         <b>${esc(p.nombre)}</b>
-        <small>${esc([categoriaDe(p), p.presentacion || p.unidad].filter(Boolean).join(' · '))}</small>
+        ${p.presentacion || p.unidad ? `<small>${esc(p.presentacion || p.unidad)}</small>` : ''}
       </td>
       <td class="n${fijado ? ' fijado' : ''}" title="${fijado ? 'Precio fijado a mano en esta lista' : ''}">${
         !conPrecio ? '—' : pk === null ? '—' : fmt(Math.round(pk))}</td>
       <td class="prod-pres">${presentacion}</td>
       <td class="n"><b data-precio="${esc(p.id)}">${conPrecio ? fmt(precioPublicoDe(p, lista)) : '—'}</b></td>
     </tr>`;
-  }).join('');
+  };
+  const filas = cats.map(c => `<tr class="pl-cat"><th colspan="4"><span class="pl-cat-t">${esc(c.toUpperCase())}
+      <small>${porCat[c].length}</small></span></th></tr>` + porCat[c].map(filaDe).join('')).join('');
 
   cont.innerHTML = `<table class="prod-tabla">
     <thead><tr><th>Producto</th><th class="n">$/kg</th><th>Presentación</th><th class="n">Precio</th></tr></thead>

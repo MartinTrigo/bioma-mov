@@ -736,13 +736,13 @@ input:focus, select:focus { border-color: var(--marca); }
   position: sticky; left: 0; z-index: 1; background: var(--blanco);
   min-width: 8.5rem; max-width: 11rem;
 }
-.planilla tr.pl-cat th {
+.prod-tabla tr.pl-cat th {
   text-align: left; font-weight: 700; font-size: .74rem;
   letter-spacing: .04em; color: var(--sobre-color); background: var(--marca);
   border-bottom: none; padding: 6px 8px;
 }
 .planilla .pl-cat-t { position: sticky; left: 8px; }
-.planilla tr.pl-cat th small { display: inline; color: var(--sobre-color); opacity: .75; margin-left: 6px; }
+.prod-tabla tr.pl-cat th small { display: inline; color: var(--sobre-color); opacity: .75; margin-left: 6px; }
 .pl-act { width: 1.6rem; text-align: center; }
 .pl-act input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--marca); }
 .pl-u { font-size: .74rem; color: var(--gris); white-space: nowrap; }
