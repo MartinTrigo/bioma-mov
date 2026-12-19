@@ -22,8 +22,8 @@ este orden, con la cuenta **huertabioma** (dueña de bioma-db):
    los permisos.
 3. Activadores: la tarea tiene que ser de huertabioma. Si es de otra
    cuenta, borrarla y correr `instalarRespaldoDiario` con huertabioma.
-Preguntarle a Tomi por las cargas del 29/11 de 24 h en un día (Diana, Toni,
-Juli).
+Las cargas del 29/11 de 24 h en un día (Diana, Toni, Juli) están bien: las
+hizo Tomi juntando varios días, porque ellas todavía no tenían la app.
 
 ## Catálogo desde PRECIOS y vista Planilla (18/12) — hecho, falta mirar
 
