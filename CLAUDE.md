@@ -201,7 +201,8 @@ No volver a discutirlas salvo que el usuario las reabra (detalle en `PLAN.md`):
 - **Desde ahora los precios se actualizan en la app, no en PRECIOS.** Luna y
   Jota tienen que dejar de usar esa hoja.
 - Porcentajes de `listas` = los de hortalizas en PRECIOS: comarca **+35**,
-  Bariloche **+60**, verdulerías **−30**. Lo que en PRECIOS no seguía esa
+  Bariloche **+60**, verdulerías **−10** (19/12, decisión de Martín; en
+  PRECIOS era −30). Cebolla verdeo quedó fijada a propósito en $3.938. Lo que en PRECIOS no seguía esa
   regla quedó **fijado**: comarca de la fruta (+30), y comarca y Bariloche de
   congelados (+25/+35) y elaborados (sobre el precio del proveedor).
 - El precio de chacra puede tener decimales (5312,5): PRECIOS lo deriva del
