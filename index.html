@@ -421,6 +421,10 @@
           <input type="text" name="sku" placeholder="ej: ACE-500">
         </label>
       </div>
+      <label>Marca o proveedor <small id="proveedor-nota"></small>
+        <input type="text" name="proveedor" list="proveedores-conocidos" placeholder="ej: Cocina Viva" autocomplete="off">
+        <datalist id="proveedores-conocidos"></datalist>
+      </label>
       <label>Precio chacra ($ por unidad)
         <input type="number" name="chacra" inputmode="decimal" step="1" min="0" placeholder="0">
       </label>

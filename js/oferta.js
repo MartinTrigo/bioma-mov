@@ -405,6 +405,14 @@ function conectarOferta(semana, renglones) {
   });
 }
 
+/* Los renglones por grupo, en el orden de Stock (Verduras, Frutas, Almacén,
+   Plantines, Otros) y por nombre dentro de cada uno (20/12: antes iba todo
+   junto, ordenado por cuánto había). */
+function porGrupoOferta(renglones) {
+  return GRUPOS_SEMANA.map(g => [g, renglones.filter(e => e.grupo === g)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))]).filter(([, del]) => del.length);
+}
+
 /* ---- Resumen: todo el reparto en una tabla, como DISTRIBUCION VENTAS ---- */
 function resumenHTML(semana, renglones) {
   const { tot, porPunto } = asignado(semana);
@@ -423,13 +431,15 @@ function resumenHTML(semana, renglones) {
     ${puntos.length ? `<div class="proy-scroll"><table class="proy-tabla of-resumen">
       <thead><tr><th>Producto</th><th class="n">Hay</th>${puntos.map(p =>
         `<th class="n"><button type="button" class="of-ir" data-ir="${esc(p)}">${esc(p)}${esBolson(p) && bolsonesDe(semana, p) ? ` ×${bolsonesDe(semana, p)}` : ''}</button></th>`).join('')}<th class="n">Queda</th></tr></thead>
-      <tbody>${conAlgo.map(e => {
+      <tbody>${porGrupoOferta(conAlgo).map(([grupo, del]) =>
+        `<tr class="of-grupo"><td colspan="${puntos.length + 3}"><b>${esc(grupo)}</b> <small class="en-linea">${del.length}</small></td></tr>` +
+        del.map(e => {
         const q = e.hay - (tot.get(e.k) || 0);
         return `<tr><td><b>${esc(e.nombre)}</b> <small class="en-linea">${esc(unidadTxt(e, 2))}</small></td>
           <td class="n">${kgTxt(e.hay)}</td>
           ${puntos.map(p => { const c = porPunto[p].get(e.k) || 0; return `<td class="n">${c ? kgTxt(c) : ''}</td>`; }).join('')}
           <td class="n"><b class="${quedaClase(q)}">${Math.abs(q) < 1e-9 ? '0' : kgTxt(q)}</b></td></tr>`;
-      }).join('')}</tbody>
+      }).join('')).join('')}</tbody>
       <tfoot><tr><td><b>$ a lista</b></td><td></td>${puntos.map(p => {
         const t = plataDe(p); const n = esBolson(p) ? bolsonesDe(semana, p) : 1;
         return `<td class="n"><b>${t.plata ? fmt(t.plata * n) : ''}</b></td>`; }).join('')}<td></td></tr></tfoot>
@@ -465,8 +475,8 @@ function textoPunto(semana, punto, renglones) {
 function textoResumenOferta(semana, renglones) {
   const partes = puntosDe(semana).map(p => textoPunto(semana, p, renglones)).filter(Boolean);
   const { tot } = asignado(semana);
-  const sobra = renglones.filter(e => e.hay - (tot.get(e.k) || 0) > 1e-9)
-    .map(e => `• ${e.nombre}: ${cantTxt(e, e.hay - (tot.get(e.k) || 0))}`);
+  const sobra = porGrupoOferta(renglones.filter(e => e.hay - (tot.get(e.k) || 0) > 1e-9))
+    .flatMap(([grupo, del]) => [`_${grupo}_`, ...del.map(e => `• ${e.nombre}: ${cantTxt(e, e.hay - (tot.get(e.k) || 0))}`)]);
   if (sobra.length) partes.push(['*Sobra*', ...sobra].join('\n'));
   return partes.join('\n\n');
 }
@@ -474,9 +484,10 @@ function textoResumenOferta(semana, renglones) {
 function descargarResumenOferta(semana, renglones) {
   const { tot, porPunto } = asignado(semana);
   const puntos = puntosDe(semana).filter(p => porPunto[p]);
-  const filas = [['Producto', 'Unidad', 'Hay', ...puntos, 'Queda']];
-  renglones.filter(e => e.hay || tot.get(e.k)).forEach(e => filas.push([e.nombre, e.unidad, kgTxt(e.hay),
-    ...puntos.map(p => kgTxt(porPunto[p].get(e.k) || 0)), kgTxt(e.hay - (tot.get(e.k) || 0))]));
+  const filas = [['Grupo', 'Producto', 'Unidad', 'Hay', ...puntos, 'Queda']];
+  porGrupoOferta(renglones.filter(e => e.hay || tot.get(e.k))).forEach(([grupo, del]) => del.forEach(e =>
+    filas.push([grupo, e.nombre, e.unidad, kgTxt(e.hay),
+      ...puntos.map(p => kgTxt(porPunto[p].get(e.k) || 0)), kgTxt(e.hay - (tot.get(e.k) || 0))])));
   descargar(`oferta_${semana.replace(/-/g, '')}.csv`,
     '\ufeff' + filas.map(f => f.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 }

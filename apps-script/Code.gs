@@ -29,7 +29,7 @@
 // Versión del protocolo. La app rechaza las respuestas que no la traigan:
 // así una implementación vieja que haya quedado publicada no puede
 // sobrescribir los datos del teléfono con un esquema que ya no existe.
-var API = 14; // 14: oferta y productores (19/12)
+var API = 15; // 15: marca o proveedor de cada producto (20/12) · 14: oferta y productores (19/12)
 var API_13_NOTA_ = 13; // 9: action 'proyeccion' · 10: presentación al público · 11: escribe por cambios
            // 12: no repite las listas que la app ya tiene (firmas) · 13: action 'semana'
 
@@ -55,7 +55,7 @@ var COLUMNAS = {
   // todas las columnas de las filas ya escritas y las leería mal.
   productos: ['id', 'nombre', 'unidad', 'presentacion', 'chacra',
               'comarca', 'bariloche', 'verduleria', 'activo', 'mod',
-              'categoria', 'sku', 'publico'],
+              'categoria', 'sku', 'publico', 'proveedor'],
   /* Un renglón por producto vendido. "venta" agrupa los renglones de una
      misma operación (el remito); "origen" dice de dónde salió el renglón
      (manual, planilla, o el bolsón que lo contiene) para no sumar dos veces
@@ -91,7 +91,7 @@ var ENCABEZADOS = {
   deudas: ['id', 'fecha', 'persona', 'concepto', 'monto', 'tipo', 'estado', 'mod'],
   productos: ['id', 'producto', 'unidad', 'presentación', 'precio chacra',
               'comarca (fijo)', 'bariloche (fijo)', 'verdulerías (fijo)',
-              'activo', 'mod', 'categoría', 'SKU', 'al público (kg)'],
+              'activo', 'mod', 'categoría', 'SKU', 'al público (kg)', 'marca / proveedor'],
   ventas: ['id', 'venta', 'fecha', 'cliente', 'lista', 'producto',
            'presentación', 'unidad', 'cantidad', 'kg', 'precio', 'subtotal',
            'origen', 'observaciones', 'mod'],
@@ -759,6 +759,8 @@ function leerProductos_() {
        ventas sacan los kilos. Vacío = 1 kg, o el peso del atado. */
     var kgPublico = normMonto_(obj.publico);
     obj.publico = kgPublico > 0 ? kgPublico : '';
+    // Marca o proveedor (20/12): de quién es un elaborado o un congelado.
+    obj.proveedor = String(obj.proveedor || '').trim();
     if (faltaba) marcarParaNormalizar_('productos', i + 1, obj, idLeido);
     filas.push(obj);
   }
@@ -1060,6 +1062,64 @@ function hoja_(nombre) {
 
 /* ================= Migración y formato (se ejecuta una vez) ================= */
 
+/* La marca o el proveedor de cada producto, como figuraba en la columna
+   "prov" de la hoja PRECIOS de «Comecialización bioma 26-27» (20/12). Solo
+   llena lo vacío: lo que ya se haya escrito en la planilla no se toca. */
+var PROVEEDORES_V17_ = {
+  'boysenberry': 'Tica', 'frutilla': 'Humus', 'cereza': 'Humus', 'frambuesa': 'Humus',
+  'manzana roja': 'Humus', 'mora black': 'Angel', 'ciruela': 'Tica', 'durazno': 'Tica',
+  'nueces': 'Tica', 'cereza iqf': 'Humus', 'corinto iqf': 'Humus', 'frambuesa iqf': 'Humus',
+  'frambuesa p/dulce': 'Humus', 'frambuesa partida': 'Nelson', 'frambuesa partida humus': 'Humus',
+  'frutilla iqf': 'Humus', 'grosella iqf': 'Humus', 'guinda c/carozo iqf': 'Humus',
+  'membrillos': 'Humus', 'mix de fruta congelada': 'Humus', 'moras iqf': 'Humus',
+  'pulpa de frambuesa': 'Humus', 'pulpa de rosa mosqueta': 'Humus', 'pulpa de sauco': 'Humus',
+  'frambuesa fresca': 'Humus', 'aceite esencial': 'Ciclo', 'arroz con hongos': 'Drata',
+  'chucrut': 'Cocina Viva', 'chutney de ciruela': 'Cocina Viva', 'chutney de durazno': 'Cocina Viva',
+  'chutney de manzana': 'Cocina Viva', 'dulce de leche': 'Humus', 'guiso de lentejas': 'Drata',
+  'harina integral': 'Mies', 'hidrolato': 'Ciclo', 'jugo de ciruela': 'Cocina Viva',
+  'jugo de manzana|0.5 l': 'Humus', 'jugo de manzana|1 l': 'Cocina Viva',
+  'kimchi': 'Cocina Viva', 'mermelada de frambuesa': 'Drata', 'miel': 'Los Tres Clavos',
+  'miel balde': 'Los Tres Clavos', 'mix de frutas': 'Drata', 'pan integral': 'Mies',
+  'pasta de nuez y maní': 'Cocina Viva', 'pastita de kale': 'Cocina Viva', 'pickles': 'Cocina Viva',
+  'polen': 'Los Tres Clavos', 'queso ahumado': 'Humus', 'queso cordillerano': 'Humus',
+  'queso especiado': 'Humus', 'tintura de propóleo': 'Los Tres Clavos',
+  'vinagre de manzana': 'Cocina Viva', 'yogurt humus': 'Humus', 'bioesencial': 'Ciclo',
+  'mml': 'Ciclo', 'biorepelente': 'Ciclo', 'huevos': 'Francisco'
+};
+var FRESCOS_V17_ = ['frambuesa fresca', 'membrillos'];
+
+function migrarV17_() {
+  var h = hoja_('productos');
+  var n = h.getLastRow();
+  if (n < 2) return;
+  var cols = COLUMNAS.productos;
+  var iNom = cols.indexOf('nombre'), iPres = cols.indexOf('presentacion'),
+      iCat = cols.indexOf('categoria'), iProv = cols.indexOf('proveedor'), iMod = cols.indexOf('mod');
+  var rango = h.getRange(2, 1, n - 1, cols.length);
+  var valores = rango.getValues();
+  var ahora = Date.now(), cambio = false;
+  valores.forEach(function (v) {
+    var nom = String(v[iNom] || '').trim().toLowerCase();
+    if (!nom) return;
+    var tocado = false;
+    var prov = PROVEEDORES_V17_[nom + '|' + String(v[iPres] || '').trim().toLowerCase()] ||
+      PROVEEDORES_V17_[nom];
+    if (prov && !String(v[iProv] || '').trim()) { v[iProv] = prov; tocado = true; }
+    if (FRESCOS_V17_.indexOf(nom) >= 0 && categoriaDe_(v[iCat]) === 'congelado') {
+      v[iCat] = 'fruta'; tocado = true;
+    }
+    // Con mod nuevo, para que los teléfonos tomen el cambio.
+    if (tocado) { v[iMod] = ahora; cambio = true; }
+  });
+  if (!cambio) return;
+  /* Se escriben solo las tres columnas tocadas (categoría, mod y proveedor),
+     no la fila entera: setValues sobre todo convertiría un SKU "0123" en 123. */
+  [iCat, iMod, iProv].forEach(function (j) {
+    h.getRange(2, j + 1, n - 1, 1).setValues(valores.map(function (v) { return [v[j]]; }));
+  });
+  ordenarProductos_(h);
+}
+
 function asegurarEsquema_() {
   var props = PropertiesService.getDocumentProperties();
   var version = props.getProperty('esquema');
@@ -1113,6 +1173,14 @@ function asegurarEsquema_() {
     estilizarSemanal_('oferta', COLOR.verde, COLOR.verdeClaro);
     estilizarSemanal_('productores', COLOR.tierra, COLOR.tierraClaro);
     props.setProperty('esquema', 'v16');
+  }
+  /* v17 (20/12): los productos dicen su marca o proveedor (columna nueva al
+     final), sembrada desde la hoja PRECIOS, y Frambuesa fresca y Membrillos
+     pasan a fruta: en PRECIOS estaban bajo "fruta congelada" y son frescos. */
+  if (n < 17) {
+    estilizarProductos_();
+    migrarV17_();
+    props.setProperty('esquema', 'v17');
   }
   /* Reparación de los efectos de una versión vieja del script (hoja
      "movimientos" recreada, conceptos vueltos al formato tipo|nombre).
@@ -1331,6 +1399,7 @@ function estilizarProductos_() {
   h.getRange(2, iChacra, 499, 4).setNumberFormat('"$"#,##0'); // chacra + los 3 fijos
   h.setColumnWidth(cols.indexOf('nombre') + 1, 170);
   h.setColumnWidth(cols.indexOf('presentacion') + 1, 140);
+  h.setColumnWidth(cols.indexOf('proveedor') + 1, 150);
   var iPublico = cols.indexOf('publico') + 1;
   h.getRange(2, iPublico, 499).setNumberFormat('0.###');
   h.setColumnWidth(iPublico, 120);

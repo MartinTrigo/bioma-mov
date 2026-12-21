@@ -6,7 +6,29 @@ y **qué depende de qué**.
 
 ---
 
-# Lo próximo · al 20/12/2026
+# Lo próximo · al 20/12/2026 (tarde)
+
+## Mejoras del 20/12 — necesitan la Nueva versión del script (API 15, esquema v17)
+
+**Todo esto y lo de abajo (Oferta, botón de la planilla) sale con una sola
+actualización:** pegar el `Code.gs` nuevo en bioma-db → Implementar →
+Administrar implementaciones → ✏ → Nueva versión. Pruebas del servidor: 86 en verde.
+
+- **Marca o proveedor** de cada producto: columna nueva `proveedor` al final
+  de la hoja productos («marca / proveedor»). La migración v17 la llena con la
+  columna "prov" de PRECIOS (solo donde está vacía). Se ve en chico debajo del
+  nombre, se edita en el producto y se puede buscar por ella. Contra un script
+  anterior el campo queda deshabilitado (`API_PROVEEDOR`).
+- **Frambuesa fresca y Membrillos pasan a fruta** (la misma migración): en
+  PRECIOS estaban bajo "fruta congelada".
+- **En la computadora** Productos, Stock y Oferta usan el ancho (hasta 1500 px):
+  la tabla de productos en dos columnas (verduras y frutas | el resto; la
+  Planilla desde 1280 px), y el stock un grupo al lado del otro.
+- **Oferta → Resumen** agrupado como Stock (Verduras, Frutas, Almacén,
+  Plantines, Otros) y por nombre; también la planilla bajada y lo que sobra.
+- **Deudas: «Saldar…» / «Cobrar…»** abre fecha, medio y concepto, y al
+  confirmar registra el egreso (o el ingreso) solo. «Saldada ✓» la reabre y
+  borra ese movimiento. No necesita el script nuevo.
 
 ## Botón de la planilla (20/12) — necesita la misma Nueva versión del script
 

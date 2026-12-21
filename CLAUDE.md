@@ -229,6 +229,17 @@ No volver a discutirlas salvo que el usuario las reabra (detalle en `PLAN.md`):
   se fija. Los precios se leen con punto de miles («6.000» = 6000:
   `leerPrecio`, porque `num()` lo leería como 6).
 
+## Productos: marca o proveedor (20/12, API 15)
+
+- Campo `proveedor` (encabezado «marca / proveedor», última columna de la hoja
+  productos). Lo sembró la migración v17 desde la columna "prov" de PRECIOS.
+  Se muestra en chico debajo del nombre en todas las vistas. Solo se edita
+  contra un script ≥ 15 (`API_PROVEEDOR`), como `publico`.
+- **En la computadora** la tabla va en dos columnas: verduras y frutas a la
+  izquierda, el resto a la derecha (`partirCategorias`). Productos, Stock y
+  Oferta ensanchan `main` hasta 1500 px (`main:has(#tab-….active)`); las
+  demás pestañas siguen en 640.
+
 ## Productos: presentación al público
 
 Elegida una lista (Comarca, Bariloche…), la pestaña muestra **esa lista
@@ -405,6 +416,18 @@ los bolsones abiertos en componentes, y la planificación semanal (Fase 4.7).
 - El importador reconoce por **SKU → nombre → equivalencia aprendida**, y lo
   que no reconoce lo deja pendiente. **Nunca inventar una equivalencia**: un
   error acá ensucia el análisis de toda la temporada.
+
+## Deudas: saldar registra el pago (20/12)
+
+- «Saldar…» (le debemos) o «Cobrar…» (nos debe) abre debajo de la deuda
+  fecha, medio y concepto; al confirmar la deuda queda `saldada` **y** se
+  guarda el egreso (o el ingreso) con id `deuda-<id>-<cuándo>`. Así se lo
+  encuentra al tocar «Saldada ✓» para reabrirla, que lo borra con tumba.
+- El «cuándo» en el id no es decorativo: un id sepultado no vuelve a entrar
+  nunca (el servidor descarta lo que tiene tumba), y reabrir y volver a
+  saldar necesita un id nuevo.
+- Se puede saldar sin registrar el movimiento (casilla), para lo que ya se
+  cargó a mano.
 
 ## Horas de trabajo
 

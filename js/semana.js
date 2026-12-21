@@ -300,23 +300,22 @@ function renderSemana() {
         <td class="n">${hayTexto(f)}</td>
         <td class="n"><b>${f.venta ? fmt(f.venta) : '—'}</b></td>
       </tr>`;
-    // Un bloque por grupo (Verduras, Frutas, Almacén…), con su subtotal.
+    /* Un bloque por grupo (Verduras, Frutas, Almacén…), con su subtotal. Cada
+       grupo es su propia tabla (20/12): en la computadora van uno al lado del
+       otro (.sem-grupos); en el celular, uno debajo del otro, como antes. */
+    const cabTica = '<thead><tr><th>Cultivo</th><th class="n">Hay</th><th class="n">Venta posible</th></tr></thead>';
     const porGrupo = lista => GRUPOS_SEMANA.map(nombre => {
       const del = lista.filter(f => f.grupo === nombre);
       if (!del.length) return '';
       const kgG = del.reduce((a, f) => a + f.kg, 0), ventaG = del.reduce((a, f) => a + f.venta, 0);
-      return `<tbody><tr class="sem-grupo"><td><b>${nombre}</b> <small class="en-linea">${del.length}</small></td>
+      return `<div class="proy-scroll"><table class="proy-tabla">${cabTica}<tbody><tr class="sem-grupo"><td><b>${nombre}</b> <small class="en-linea">${del.length}</small></td>
           <td class="n">${kgG ? kg(kgG) + ' kg' : ''}</td><td class="n"><b>${ventaG ? fmt(ventaG) : ''}</b></td></tr>
-        ${del.map(renglon).join('')}</tbody>`;
+        ${del.map(renglon).join('')}</tbody></table></div>`;
     }).join('');
     ticaHtml = filas.length ? `
-      <div class="proy-scroll"><table class="proy-tabla">
-        <thead><tr><th>Cultivo</th><th class="n">Hay</th><th class="n">Venta posible</th></tr></thead>
-        ${porGrupo(ahora) ||
-          '<tbody><tr><td colspan="3" class="empty">Nada listo para esta semana.</td></tr></tbody>'}
-      </table></div>
+      <div class="sem-grupos">${porGrupo(ahora) || '<p class="empty">Nada listo para esta semana.</p>'}</div>
       ${despues.length ? `<details class="sem-despues"><summary>${despues.length} cultivo(s) todavía no están para el jueves ${diaCorto(jueves)}</summary>
-        <div class="proy-scroll"><table class="proy-tabla">${porGrupo(despues)}</table></div></details>` : ''}`
+        <div class="sem-grupos">${porGrupo(despues)}</div></details>` : ''}`
       : '<p class="empty">AMA Producción no tiene stock relevado de Tica.</p>';
   }
 

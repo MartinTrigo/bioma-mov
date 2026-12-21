@@ -39,7 +39,7 @@ function planillaBase() {
       ['e1', F('2026-08-03'), 'semillas', 500, '', 100, '']],
     deudas: [['id', 'fecha', 'persona', 'concepto', 'monto', 'tipo', 'estado', 'mod'],
       ['d1', F('2026-08-02'), 'Luna', 'flete', 300, 'debemos', 'pendiente', 100]],
-    productos: [['id', 'producto', 'unidad', 'presentación', 'precio chacra', 'comarca (fijo)', 'bariloche (fijo)', 'verdulerías (fijo)', 'activo', 'mod', 'categoría', 'SKU', 'al público (kg)'],
+    productos: [['id', 'producto', 'unidad', 'presentación', 'precio chacra', 'comarca (fijo)', 'bariloche (fijo)', 'verdulerías (fijo)', 'activo', 'mod', 'categoría', 'SKU', 'al público (kg)', 'marca / proveedor'],
       ['p1', 'Acelga', 'kg', '', 3000, '', '', '', true, 100, 'hortaliza', '', ''],
       ['p2', 'Miel', 'frasco', '500 g', 9000, '', '', '', true, 100, 'elaborado', '', '']],
     ventas: [['id', 'venta', 'fecha', 'cliente', 'lista', 'producto', 'presentación', 'unidad', 'cantidad', 'kg', 'precio', 'subtotal', 'origen', 'observaciones', 'mod'],
@@ -147,7 +147,7 @@ async function cargar(ruta) {
 
 (async () => {
   try {
-    PROPS.esquema = 'v16';   // planilla ya migrada: asegurarEsquema_ no rehace nada
+    PROPS.esquema = 'v17';   // planilla ya migrada: asegurarEsquema_ no rehace nada
     // 1) El código anterior, si está (solo para comparar; no se publica).
     let antes = null;
     try {
@@ -164,7 +164,7 @@ async function cargar(ruta) {
 
     // 2) El código actual.
     await cargar('Code.gs');
-    igual('el servidor dice API 14', API, 14);
+    igual('el servidor dice API 15', API, 15);
     const ahora = {};
     for (const [n, fn] of Object.entries(ESCENARIOS)) {
       const { r: resp, escrituras } = fn();
@@ -323,7 +323,7 @@ async function cargar(ruta) {
       sincronizarCon(pedido());
       igual('pagos: la migración suma las columnas a egresos y crea las hojas pagos y cuentas',
         [PLANILLA.hojas.egresos.datos[0].slice(7), !!PLANILLA.hojas.pagos, !!PLANILLA.hojas.cuentas, PROPS.esquema],
-        [['medio de pago', 'horas hasta'], true, true, 'v16']);
+        [['medio de pago', 'horas hasta'], true, true, 'v17']);
       const segunda = sincronizarCon(pedido());
       igual('pagos: migrada, la sincronización siguiente no escribe nada', segunda.escrituras, 0);
 
@@ -361,11 +361,11 @@ async function cargar(ruta) {
       const mezclados = () => {
         const p = planillaBase();
         p.productos = [cab.concat(['mi nota']),
-          ['p1', 'Miel', 'frasco', '500 g', 9000, '', '', '', true, 100, 'elaborado', '0123', '', 'nota miel'],
-          ['p2', 'Zapallo', 'kg', '', 2000, '', '', '', 'NO', 100, 'hortaliza', '', '', ''],
-          ['p3', 'Frutilla', 'kg', '', 8000, '', '', '', true, 100, 'Fruta', '', '', ''],
-          ['p4', 'Cosa rara', 'kg', '', 1, '', '', '', true, 100, 'inventada', '', '', ''],
-          ['p5', 'Acelga', 'kg', '', 3000, '', '', '', true, 100, '', '', '', 'nota acelga']];
+          ['p1', 'Miel', 'frasco', '500 g', 9000, '', '', '', true, 100, 'elaborado', '0123', '', 'Los Tres Clavos', 'nota miel'],
+          ['p2', 'Zapallo', 'kg', '', 2000, '', '', '', 'NO', 100, 'hortaliza', '', '', '', ''],
+          ['p3', 'Frutilla', 'kg', '', 8000, '', '', '', true, 100, 'Fruta', '', '', 'Humus', ''],
+          ['p4', 'Cosa rara', 'kg', '', 1, '', '', '', true, 100, 'inventada', '', '', '', ''],
+          ['p5', 'Acelga', 'kg', '', 3000, '', '', '', true, 100, '', '', '', '', 'nota acelga']];
         return p;
       };
       const ordenEsperado = ['p5', 'p2', 'p3', 'p1', 'p4'];   // hortaliza (vacía = hortaliza) · fruta · elaborado · desconocida
@@ -375,6 +375,7 @@ async function cargar(ruta) {
       const antesR = sincronizarCon(pedido()).r;
 
       // La migración v15 ordena y pone los colores, una sola vez.
+      // (La v17 no cambia nada acá: Miel y Frutilla ya tienen su proveedor.)
       PROPS.esquema = 'v14';
       nuevaPlanilla(mezclados());
       PLANILLA.hojas.productos.bandas = [{}];
@@ -382,14 +383,14 @@ async function cargar(ruta) {
       const hp = PLANILLA.hojas.productos;
       igual('productos v15: la hoja queda por categoría y por nombre', hp.datos.slice(1).map((f) => f[0]), ordenEsperado);
       igual('productos v15: el SKU "0123" sigue siendo texto y la nota sigue con su producto',
-        [hp.datos.find((f) => f[0] === 'p1')[11], hp.datos.find((f) => f[0] === 'p1')[13], hp.datos.find((f) => f[0] === 'p5')[13]],
+        [hp.datos.find((f) => f[0] === 'p1')[11], hp.datos.find((f) => f[0] === 'p1')[14], hp.datos.find((f) => f[0] === 'p5')[14]],
         ['0123', 'nota miel', 'nota acelga']);
-      igual('productos v15: no queda la columna de ayuda', hp.datos.every((f) => vacio(f[14])), true);
+      igual('productos v15: no queda la columna de ayuda', hp.datos.every((f) => vacio(f[15])), true);
       igual('productos v15: la app recibe exactamente lo mismo que con la hoja desordenada',
         respuestaComparable(r1.r), respuestaComparable(antesR));
       igual('productos v15: se sacan las bandas y quedan 3 reglas por categoría',
         [(hp.bandas || []).length, hp.reglas.length], [0, Object.keys(COLOR_CATEGORIA).length * 3]);
-      igual('productos v15: queda anotada la versión', PROPS.esquema, 'v16');
+      igual('productos v15: queda anotada la versión', PROPS.esquema, 'v17');
       igual('productos v15: la sincronización siguiente no escribe nada', sincronizarCon(pedido()).escrituras, 0);
 
       // Una regla que puso otra persona se conserva al rehacer el formato.
@@ -405,6 +406,40 @@ async function cargar(ruta) {
         ['p5', 'p2', 'p6', 'p3', 'p1', 'p4']);
       igual('productos: la categoría desconocida no se toca (la app la recibe igual)',
         r1.r.productos.find((x) => x.id === 'p4').categoria, 'inventada');
+    }
+
+    {
+      /* 20/12, API 15 · v17: la marca o proveedor de cada producto, sembrada
+         desde PRECIOS, y Frambuesa fresca y Membrillos de congelado a fruta. */
+      PROPS.esquema = 'v16';
+      const p = planillaBase();
+      p.productos = [p.productos[0],
+        ['a1', 'Chucrut', 'frasco', '360 g', 7700, '', '', '', true, 100, 'elaborado', '0456', '', ''],
+        ['a2', 'Jugo de manzana', 'botella', '0.5 L', 2970, '', '', '', true, 100, 'elaborado', '', '', ''],
+        ['a3', 'Jugo de manzana', 'botella', '1 L', 6600, '', '', '', true, 100, 'elaborado', '', '', ''],
+        ['a4', 'Membrillos', 'kg', '', 1500, '', '', '', true, 100, 'congelado', '', '', ''],
+        ['a5', 'Frambuesa fresca', 'kg', '', 16200, '', '', '', true, 100, 'congelado', '', '', ''],
+        ['a6', 'Miel', 'frasco', '500 g', 5830, '', '', '', true, 100, 'elaborado', '', '', 'Otra marca'],
+        ['a7', 'Acelga', 'kg', '', 4375, '', '', '', true, 100, 'hortaliza', '', '', '']];
+      nuevaPlanilla(p);
+      const r = sincronizarCon(pedido()).r;
+      const de = (id) => r.productos.find((x) => x.id === id);
+      igual('v17: los elaborados reciben su marca o proveedor (el jugo según la presentación)',
+        ['a1', 'a2', 'a3'].map((id) => de(id).proveedor), ['Cocina Viva', 'Humus', 'Cocina Viva']);
+      igual('v17: Frambuesa fresca y Membrillos pasan a fruta',
+        [de('a4').categoria, de('a5').categoria], ['fruta', 'fruta']);
+      igual('v17: lo ya escrito no se pisa y lo que no está en PRECIOS queda vacío',
+        [de('a6').proveedor, de('a7').proveedor, de('a7').mod], ['Otra marca', '', 100]);
+      cierto('v17: lo tocado lleva mod nuevo (para que lo tomen los teléfonos)', de('a1').mod > 100 && de('a4').mod > 100,
+        [de('a1').mod, de('a4').mod]);
+      igual('v17: el SKU "0456" sigue siendo texto', PLANILLA.hojas.productos.datos.find((f) => f[0] === 'a1')[11], '0456');
+      igual('v17: el encabezado nuevo y la versión', [PLANILLA.hojas.productos.datos[0][13], PROPS.esquema],
+        ['marca / proveedor', 'v17']);
+      igual('v17: la sincronización siguiente no escribe nada', sincronizarCon(pedido()).escrituras, 0);
+      // Lo que manda la app vuelve igual.
+      sincronizarCon(pedido({ productos: [Object.assign({}, de('a7'), { proveedor: 'Tica', mod: Date.now() + 1000 })] }));
+      igual('v17: el proveedor que carga la app queda en la hoja',
+        PLANILLA.hojas.productos.datos.find((f) => f[0] === 'a7')[13], 'Tica');
     }
 
     {
@@ -550,7 +585,7 @@ async function cargar(ruta) {
                    { id: 'o3', semana: viejo, punto: 'Extras', producto: 'Papa', cantidad: 4, unidad: 'kg', precio: '', lista: '', obs: '', mod: 900 }],
           productores: [{ id: 'q1', semana: hoyIso, productor: 'Rizoma', producto: 'Zanahoria', cantidad: 20, unidad: 'kg', peso: '', precio: 2000, obs: '', mod: 900 }]
         }));
-        igual('oferta v16: la migración crea las hojas oferta y productores', [!!PLANILLA.hojas.oferta, !!PLANILLA.hojas.productores, PROPS.esquema], [true, true, 'v16']);
+        igual('oferta v16: la migración crea las hojas oferta y productores', [!!PLANILLA.hojas.oferta, !!PLANILLA.hojas.productores, PROPS.esquema], [true, true, 'v17']);
         igual('oferta: los renglones quedan en la hoja, con la semana como texto',
           PLANILLA.hojas.oferta.datos.slice(1).map((f) => [f[0], f[1], f[3]]).sort(),
           [['o1', hoyIso, ''], ['o2', hoyIso, 'Acelga'], ['o3', viejo, 'Papa']]);

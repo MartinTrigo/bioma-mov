@@ -49,7 +49,7 @@ function productosOrdenados() {
   const cat = $('#filtro-categoria') ? $('#filtro-categoria').value : '';
   return db.productos
     .filter(p => !cat || categoriaDe(p) === cat)
-    .filter(p => !q || clave(p.nombre).includes(q))
+    .filter(p => !q || clave(p.nombre).includes(q) || clave(p.proveedor || '').includes(q))
     .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
 }
 
@@ -87,6 +87,13 @@ function initFiltroCategorias() {
 // Desde esta versión el script de la planilla guarda "publico". Contra uno
 // anterior no se deja editar: la próxima sincronización lo borraría.
 const API_PUBLICO = 10;
+// La marca o proveedor (20/12): igual, solo contra un script que la guarde.
+const API_PROVEEDOR = 15;
+function proveedorEditable() { return (db.apiServidor || 0) >= API_PROVEEDOR; }
+// «Cocina Viva» debajo del nombre, en chico. Vacío si no tiene.
+function marcaHTML(p) {
+  return p.proveedor ? `<small class="prod-marca">${esc(p.proveedor)}</small>` : '';
+}
 const LISTA_PRODUCTOS_KEY = 'bioma-lista-productos';
 
 function listaElegida() {
@@ -175,6 +182,17 @@ function textoPrecio(n) {
   return n ? String(Math.round(num(n) * 100) / 100).replace('.', ',') : '';
 }
 
+/* En la computadora la tabla va en dos columnas (20/12, pedido de Martín):
+   verduras y frutas a la izquierda, el resto —congelados, elaborados…— a la
+   derecha. En el celular las dos quedan una debajo de la otra, en el mismo
+   orden de siempre. */
+const CATEGORIAS_IZQUIERDA = ['hortaliza', 'fruta'];
+function partirCategorias(cats) {
+  const izq = cats.filter(c => CATEGORIAS_IZQUIERDA.includes(c));
+  const der = cats.filter(c => !CATEGORIAS_IZQUIERDA.includes(c));
+  return [izq, der].filter(l => l.length);
+}
+
 function renderPlanilla(cont, items, editable) {
   const derivadas = db.listas.filter(l => l.clave !== 'chacra');
   const porCat = {};
@@ -198,7 +216,7 @@ function renderPlanilla(cont, items, editable) {
           : (fijado ? 'Fijado a mano. Borralo para volver al porcentaje' : 'Automático (porcentaje de la lista). Escribí un precio para fijarlo')}">${f}</td>`;
   };
 
-  const filas = cats.map(c => {
+  const filasDe = lista => lista.map(c => {
     const cab = `<tr class="pl-cat"><th colspan="${4 + db.listas.length}"><span class="pl-cat-t">${esc(c.toUpperCase())}
       <small>${porCat[c].length}</small></span></th></tr>`;
     return cab + porCat[c].map(p => {
@@ -212,7 +230,7 @@ function renderPlanilla(cont, items, editable) {
       return `<tr class="${p.activo === false ? 'inactivo' : ''}">
         <td class="pl-act"><input type="checkbox" data-activo="${esc(p.id)}" ${p.activo !== false ? 'checked' : ''}
           title="Activo: se ofrece esta semana"></td>
-        <td class="prod-nom" data-editar="${esc(p.id)}" title="Editar el producto"><b>${esc(p.nombre)}</b></td>
+        <td class="prod-nom" data-editar="${esc(p.id)}" title="Editar el producto"><b>${esc(p.nombre)}</b>${marcaHTML(p)}</td>
         <td class="pl-u">${esc(p.presentacion || p.unidad || '')}</td>
         <td class="pl-kg">${f}</td>
         ${celdaPrecio(p, 'chacra')}
@@ -222,12 +240,13 @@ function renderPlanilla(cont, items, editable) {
   }).join('');
 
   const pct = l => `${l.ajuste > 0 ? '+' : ''}${l.ajuste}%`;
-  cont.innerHTML = `<div class="pl-scroll"><table class="prod-tabla planilla">
-    <thead><tr><th title="Activo">✓</th><th>Producto</th><th>u</th><th title="Kg de la unidad al público">F (kg)</th>
+  const cabecera = `<thead><tr><th title="Activo">✓</th><th>Producto</th><th>u</th><th title="Kg de la unidad al público">F (kg)</th>
       <th class="n">Chacra</th>
-      ${derivadas.map(l => `<th class="n">${esc(l.nombre)}<small>${pct(l)}</small></th>`).join('')}</tr></thead>
-    <tbody>${filas}</tbody>
-  </table></div>
+      ${derivadas.map(l => `<th class="n">${esc(l.nombre)}<small>${pct(l)}</small></th>`).join('')}</tr></thead>`;
+  cont.innerHTML = `<div class="prod-columnas planilla-columnas">${partirCategorias(cats).map(lista =>
+    `<div class="pl-scroll"><table class="prod-tabla planilla">${cabecera}
+    <tbody>${filasDe(lista)}</tbody>
+  </table></div>`).join('')}</div>
   <p class="pl-ayuda">Los precios van por kg (o por unidad si no es kg). Abajo, en chico, el precio de la
     presentación F. En gris, el que sale solo del porcentaje; en ocre, uno fijado a mano.
     Borrá un precio fijado para que vuelva al porcentaje.</p>`;
@@ -331,7 +350,9 @@ function renderProductos() {
     return `<tr class="${p.activo === false ? 'inactivo' : ''}">
       <td class="prod-nom" data-editar="${esc(p.id)}" title="Editar el producto">
         <b>${esc(p.nombre)}</b>
-        ${p.presentacion || p.unidad ? `<small>${esc(p.presentacion || p.unidad)}</small>` : ''}
+        ${p.presentacion || p.unidad ? `<small>${esc(p.presentacion || p.unidad)}${
+          p.proveedor ? ` · <span class="prod-marca">${esc(p.proveedor)}</span>` : ''}</small>`
+          : marcaHTML(p)}
       </td>
       <td class="n${fijado ? ' fijado' : ''}" title="${fijado ? 'Precio fijado a mano en esta lista' : ''}">${
         !conPrecio ? '—' : pk === null ? '—' : fmt(Math.round(pk))}</td>
@@ -339,13 +360,13 @@ function renderProductos() {
       <td class="n"><b data-precio="${esc(p.id)}">${conPrecio ? fmt(precioPublicoDe(p, lista)) : '—'}</b></td>
     </tr>`;
   };
-  const filas = cats.map(c => `<tr class="pl-cat"><th colspan="4"><span class="pl-cat-t">${esc(c.toUpperCase())}
+  const filasDe = lista => lista.map(c => `<tr class="pl-cat"><th colspan="4"><span class="pl-cat-t">${esc(c.toUpperCase())}
       <small>${porCat[c].length}</small></span></th></tr>` + porCat[c].map(filaDe).join('')).join('');
 
-  cont.innerHTML = `<table class="prod-tabla">
+  cont.innerHTML = `<div class="prod-columnas">${partirCategorias(cats).map(lista => `<table class="prod-tabla">
     <thead><tr><th>Producto</th><th class="n">$/kg</th><th>Presentación</th><th class="n">Precio</th></tr></thead>
-    <tbody>${filas}</tbody>
-  </table>`;
+    <tbody>${filasDe(lista)}</tbody>
+  </table>`).join('')}</div>`;
 
   cont.querySelectorAll('[data-editar]').forEach(td =>
     td.addEventListener('click', () => abrirProducto(td.dataset.editar)));
@@ -405,6 +426,12 @@ function abrirProducto(id) {
     : (($('#filtro-categoria') && $('#filtro-categoria').value) || 'hortaliza');
   f.presentacion.value = p ? (p.presentacion || '') : '';
   f.sku.value = p ? (p.sku || '') : '';
+  f.proveedor.value = p ? (p.proveedor || '') : '';
+  f.proveedor.disabled = !proveedorEditable();
+  $('#proveedor-nota').textContent = proveedorEditable() ? ''
+    : '(se podrá cargar cuando se actualice el script de la planilla)';
+  $('#proveedores-conocidos').innerHTML = [...new Set(db.productos.map(x => x.proveedor).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'es')).map(v => `<option value="${esc(v)}">`).join('');
   f.chacra.value = p && num(p.chacra) ? num(p.chacra) : '';
   f.activo.checked = p ? p.activo !== false : true;
 
@@ -459,6 +486,8 @@ $('#form-producto').addEventListener('submit', e => {
     presentacion: f.presentacion.value.trim(),
     sku: f.sku.value.trim(),
     chacra: num(f.chacra.value),
+    // Contra un script viejo no se toca: la sincronización lo borraría.
+    ...(proveedorEditable() ? { proveedor: f.proveedor.value.trim() } : {}),
     activo: f.activo.checked,
     mod: Date.now()
   };

@@ -849,3 +849,64 @@ input:focus, select:focus { border-color: var(--marca); }
 .tabbar { border-top-color: var(--area) !important; }
 .tabbar button.active { color: var(--area) !important; }
 .tabbar button[hidden] { display: none; }
+
+/* ===== La computadora (20/12): Productos, Stock y Oferta usan el ancho =====
+   En el celular nada cambia. En una pantalla ancha esas tres pestañas dejan
+   de estar en una columna de 640 px: la tabla de productos va en dos
+   columnas (verduras y frutas | el resto) y el stock, un grupo al lado del
+   otro. El resto de las pestañas sigue angosto: son formularios. */
+.prod-columnas { display: grid; gap: 4px 24px; }
+.sem-grupos { display: grid; gap: 0 18px; align-items: start; }
+.prod-marca { color: var(--marca); }
+.prod-nom small.prod-marca { color: var(--marca); }
+@media (max-width: 899px) {
+  /* Uno debajo del otro: el encabezado de la tabla basta una vez. */
+  .sem-grupos > .proy-scroll + .proy-scroll thead { display: none; }
+}
+@media (min-width: 900px) {
+  main:has(#tab-producto.active), main:has(#tab-semana.active), main:has(#tab-oferta.active) {
+    max-width: 1500px;
+  }
+  .sem-grupos { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .sem-grupos .sem-grupo td { border-top: 0; }
+  #tab-semana .kpis, #tab-oferta .kpis { grid-template-columns: repeat(4, 1fr); }
+  /* Las tarjetas de arriba (buscar, filtros) no necesitan todo el ancho. */
+  #tab-producto > .card:first-child { max-width: 760px; }
+}
+@media (min-width: 1100px) {
+  .prod-columnas:not(.planilla-columnas) { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+/* La Planilla tiene ocho columnas: entra entera desde ~1000 px y en dos
+   mitades desde ~1280 (una notebook común). */
+@media (min-width: 1000px) {
+  .prod-tabla.planilla { min-width: 0; }
+}
+@media (min-width: 1280px) {
+  .planilla-columnas { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+.sem-grupos > .proy-scroll + .proy-scroll { margin-top: 10px; }
+@media (min-width: 900px) { .sem-grupos > .proy-scroll + .proy-scroll { margin-top: 0; } }
+/* Oferta · Resumen agrupado (20/12): el título de cada grupo, como en Stock. */
+.of-resumen tr.of-grupo td { background: var(--marca-suave); color: var(--marca-oscuro); padding: 6px 8px; }
+
+/* ===== Deudas · saldar (20/12) ===== */
+.mov-list li.deuda-item { display: block; }
+.deuda-fila { display: flex; align-items: center; gap: 10px; }
+.deuda-saldada { color: var(--pos); }
+.btn-saldar {
+  background: var(--marca); color: var(--sobre-color); border: none;
+  border-radius: 8px; font: inherit; font-size: 0.78rem; font-weight: 700;
+  padding: 6px 10px; cursor: pointer; white-space: nowrap;
+}
+.btn-saldar:active { opacity: .85; }
+.saldar {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linea);
+}
+.saldar-titulo { font-weight: 700; font-size: .88rem; color: var(--marca-oscuro); margin-bottom: 6px; }
+.saldar label { font-size: .8rem; color: var(--gris); }
+.saldar .saldar-check { display: flex; align-items: center; gap: 8px; color: var(--tinta); margin: 4px 0 8px; }
+.saldar .saldar-check input { width: auto; margin: 0; accent-color: var(--marca); }
+.saldar-botones { display: flex; gap: 8px; }
+.saldar-botones .btn { flex: 1; margin: 0; }
+.saldar .row { display: flex; gap: 10px; }
+.saldar .row label { flex: 1; min-width: 0; }
