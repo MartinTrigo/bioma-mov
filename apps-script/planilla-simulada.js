@@ -106,6 +106,7 @@ window.SpreadsheetApp = {
     insertSheet: (n) => (PLANILLA.hojas[n] = new Hoja(n)),
     getSheets: () => Object.values(PLANILLA.hojas),
     deleteSheet: (h) => { delete PLANILLA.hojas[h.getName()]; },
+    getUrl: () => 'https://docs.google.com/spreadsheets/d/SIMULADA/edit',
   }),
 };
 window.SpreadsheetApp.getActiveSpreadsheet = window.SpreadsheetApp.getActive;

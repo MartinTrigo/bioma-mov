@@ -123,6 +123,16 @@ body {
   line-height: 1;
   cursor: pointer;
 }
+/* El botón de la planilla es un enlace: se centra a mano y no se subraya. */
+a.icon-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+a.icon-btn[hidden] { display: none; }
+a.icon-btn svg { width: 22px; height: 22px; }
+/* Con tres botones arriba, en el celular se achican para que el nombre respire. */
+@media (max-width: 420px) {
+  .topbar-actions { gap: 6px; }
+  .icon-btn { width: 36px; height: 36px; font-size: 1.25rem; }
+  a.icon-btn svg { width: 20px; height: 20px; }
+}
 .icon-btn:active { background: rgba(255,255,255,.30); color: var(--cab-tx); }
 
 /* ===== Aviso de sincronización sin configurar ===== */

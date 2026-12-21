@@ -128,6 +128,7 @@ function doGet() {
     asegurarEsquema_();
     var estado = leerEstado_();
     estado.api = API;
+    estado.planilla = SpreadsheetApp.getActive().getUrl();
     estado.horas = resumirHoras_();
     estado.trabajadores = trabajadores_();
     estado.horasAl = horasAl_();
@@ -252,6 +253,11 @@ function sincronizar_(entrada) {
   });
   var salida = {
     api: API,
+    /* La dirección de bioma-db (20/12), para el botón ▦ de arriba: la app
+       guarda las últimas 300 ventas, y lo más viejo se mira en la planilla.
+       Viaja desde acá porque el repositorio es público: no se puede escribir
+       en el código. */
+    planilla: SpreadsheetApp.getActive().getUrl(),
     ventasTotal: ventas.length,
     semanasDesde: semanasDesde_(),
     horas: resumirHoras_(),

@@ -33,6 +33,18 @@ const API_OFERTA = 14;
 
 let sincronizando = false;
 
+/* El botón ▦ de arriba abre bioma-db (20/12), donde están los registros más
+   viejos que los que guarda la app. La dirección la manda el servidor al
+   sincronizar (el repositorio es público): hasta entonces, no se muestra.
+   Si se cambia la URL de sincronización, se borra: puede ser otra planilla. */
+const PLANILLA_URL_KEY = 'bioma-planilla-url';
+function mostrarBotonPlanilla() {
+  const url = localStorage.getItem(PLANILLA_URL_KEY) || '';
+  const b = $('#btnPlanilla');
+  if (!b) return;
+  b.hidden = !/^https:\/\/docs\.google\.com\//.test(url);
+  if (!b.hidden) b.href = url;
+}
 function urlSync() { return localStorage.getItem(SYNC_URL_KEY) || ''; }
 
 async function sincronizar(silencioso) {
@@ -203,6 +215,7 @@ async function sincronizar(silencioso) {
     // Qué versión del script respondió: hay campos que solo se pueden editar
     // si la planilla los guarda (ver API_PUBLICO en productos.js).
     db.apiServidor = remoto.api;
+    if (remoto.planilla) { localStorage.setItem(PLANILLA_URL_KEY, remoto.planilla); mostrarBotonPlanilla(); }
     db.ultimaSync = new Date().toISOString();
     // Hasta acá llegó todo. Lo tocado mientras viajaba el pedido tiene un mod
     // posterior y entra en la próxima.
@@ -304,6 +317,7 @@ $('#btnSyncSave').addEventListener('click', () => {
     alert('La URL debe ser la del Web App de Google Apps Script\n(empieza con https://script.google.com/…)');
     return;
   }
+  if (url !== urlSync()) { localStorage.removeItem(PLANILLA_URL_KEY); mostrarBotonPlanilla(); }
   if (url) localStorage.setItem(SYNC_URL_KEY, url);
   else localStorage.removeItem(SYNC_URL_KEY);
   actualizarSyncInfo();
@@ -356,6 +370,8 @@ function configurarDesdeEnlace() {
     ? 'Este enlace apunta a otra planilla.\n¿Cambiar la sincronización de esta app?'
     : '¿Conectar esta app con la planilla de Bioma?';
   if (confirm(msg)) {
+    localStorage.removeItem(PLANILLA_URL_KEY);
+    mostrarBotonPlanilla();
     localStorage.setItem(SYNC_URL_KEY, url);
     limpiarHash();
     actualizarSyncInfo();
@@ -364,6 +380,8 @@ function configurarDesdeEnlace() {
     limpiarHash();
   }
 }
+
+mostrarBotonPlanilla();
 
 /* Pedirle al navegador que no descarte el almacenamiento local: sin esto
    Android puede vaciar la app y perder lo que aún no se sincronizó. */

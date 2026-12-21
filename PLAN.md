@@ -6,7 +6,17 @@ y **qué depende de qué**.
 
 ---
 
-# Lo próximo · al 19/12/2026
+# Lo próximo · al 20/12/2026
+
+## Botón de la planilla (20/12) — necesita la misma Nueva versión del script
+
+Arriba, al lado de ↻ y ⚙, un botón ▦ abre bioma-db en Drive, para mirar lo
+que la app no guarda (las ventas más viejas que las últimas 300). La dirección
+la manda el servidor al sincronizar (`planilla` en la respuesta) y se guarda en
+`bioma-planilla-url`: no puede ir en el código porque el repositorio es
+público. **Aparece recién después de pegar el `Code.gs` nuevo, hacer Nueva
+versión y sincronizar una vez.** Si se cambia la URL de sincronización se
+borra hasta la próxima sincronización.
 
 ## Oferta y otros productores (19/12) — falta implementar el script
 

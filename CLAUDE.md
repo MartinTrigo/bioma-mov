@@ -119,8 +119,10 @@ publica. Al cambiar archivos hay que subir `CACHE` en `sw.js` (`bioma-vN`).
 Letra **Figtree** (en `fuentes/`, licencia OFL; la misma que AMA Producción)
 y paleta **vino**, con modo claro y oscuro. El oscuro sigue al teléfono salvo
 que se elija en **Ajustes** (`bioma_tema` → `data-tema` en
-`<html>`, aplicado en el `<head>` antes de dibujar). **Arriba hay dos
-botones, como en AMA Producción** (19/12): ↻ sincronizar (queda a la vista
+`<html>`, aplicado en el `<head>` antes de dibujar). **Arriba hay tres
+botones** (19/12, el primero desde el 20/12): ▦ la planilla (`#btnPlanilla`, abre
+bioma-db; la dirección la manda el servidor al sincronizar y se guarda en
+`bioma-planilla-url`, nunca en el código), ↻ sincronizar (queda a la vista
 porque la app no se sincroniza sola al abrirse) y la ruedita ⚙ (`#btnExport`,
 abre Ajustes: apariencia, sincronización y respaldo). **Debajo, un botón desplegable
 con las dos áreas de trabajo (19/12)**, cada una con su ícono y su color
