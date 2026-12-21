@@ -569,7 +569,14 @@ input:focus, select:focus { border-color: var(--marca); }
   z-index: 20;
   padding: 20px;
 }
-.modal-box { width: 100%; max-width: 420px; }
+/* Un cuadro más alto que la pantalla se desplaza por dentro (21/12: Ajustes,
+   con Acceso y Equipo, no entraba en el teléfono y no había cómo bajar). */
+.modal-box { width: 100%; max-width: 420px; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px);
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+@media (max-width: 480px) {
+  .modal { padding: 10px; }
+  .modal-box { max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+}
 .modal-box h2 { color: var(--marca-oscuro); font-size: 1.1rem; margin-bottom: 8px; }
 .modal-box label { display: block; font-size: 0.8rem; color: var(--gris); margin-bottom: 10px; }
 .icon-btn.sync-error { background: var(--neg); color: var(--sobre-color); }
