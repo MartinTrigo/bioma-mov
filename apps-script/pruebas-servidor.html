@@ -164,7 +164,7 @@ async function cargar(ruta) {
 
     // 2) El código actual.
     await cargar('Code.gs');
-    igual('el servidor dice API 15', API, 15);
+    igual('el servidor dice API 16', API, 16);
     const ahora = {};
     for (const [n, fn] of Object.entries(ESCENARIOS)) {
       const { r: resp, escrituras } = fn();
@@ -652,6 +652,7 @@ async function cargar(ruta) {
       let pedidoAma = '', respuestaAma = { api: 1, ok: true, fecha: '2026-11-06',
         vigente: [{ cultivo: 'Lechuga', tipo: 'En campo', formato: 'u', cantidad: 80, peso_unidad: 0.3, kg: 24, disponible: '2026-11-06' }] };
       window.UrlFetchApp = { fetch: (u) => { pedidoAma = u; return { getContentText: () => JSON.stringify(respuestaAma) }; } };
+      const cacheOrig = window.CacheService;
       window.CacheService = { getScriptCache: () => ({ get: () => null, put() {} }) };
 
       let s = semana_('2026-11-06', true);
@@ -684,7 +685,110 @@ async function cargar(ruta) {
       cierto('semana: sin la propiedad, dice cuál falta', /STOCK_PROVEEDORES_ID/.test(semana_('', true).proveedoresError), '');
 
       PropertiesService.getScriptProperties = propsOrig;
-      delete SpreadsheetApp.openById; delete window.UrlFetchApp; delete window.CacheService;
+      delete SpreadsheetApp.openById; delete window.UrlFetchApp; window.CacheService = cacheOrig;
+    }
+
+    /* ---- Acceso: un código por persona (21/12, API 16) ---- */
+    {
+      nuevaPlanilla(planillaBase());
+      delete PROPS.entradaSinCodigo;
+      Object.keys(CACHE_SIM).forEach((k) => delete CACHE_SIM[k]);
+      const post = (p) => doPost({ postData: { contents: JSON.stringify(p) } });
+      const sync = (extra) => post(pedido(extra));
+
+      let r = sync({});
+      igual('acceso: con la entrada abierta, un teléfono sin código sincroniza como antes',
+        [r.acceso.permiso, r.acceso.sinCodigo, r.acceso.abierta, r.movimientos.length > 0], ['administracion', true, true, true]);
+      cierto('acceso: mientras nadie use códigos, no se crea ninguna hoja de acceso', !PLANILLA.hojas.equipo, '');
+
+      r = post({ action: 'equipo', que: 'invitar', nombre: 'Martín', permiso: 'administracion' });
+      const codMartin = r.codigo;
+      cierto('acceso: Administración crea un código para alguien nuevo', /^BIOMA-[A-Z2-9]{4}$/.test(codMartin || ''), r);
+      igual('acceso: y la persona queda en el equipo', r.equipo.map((m) => [m.nombre, m.permiso, m.activo]),
+        [['Martín', 'administracion', true]]);
+      const codJota = post({ action: 'equipo', que: 'invitar', nombre: 'Jota', permiso: 'comercializacion' }).codigo;
+      igual('acceso: sin permiso elegido, a alguien nuevo no se le da código',
+        post({ action: 'equipo', que: 'invitar', nombre: 'Nadie' }).error, 'Elegí qué permiso tiene.');
+
+      r = post({ action: 'canjear', codigo: codMartin.toLowerCase(), dispositivo: 'd-martin' });
+      const credMartin = r.credencial;
+      igual('acceso: el código se canjea una vez (sin importar mayúsculas) y el nombre sale de la invitación',
+        [r.ok, r.persona, r.permiso], [true, 'Martín', 'administracion']);
+      cierto('acceso: la planilla guarda la huella, nunca la credencial',
+        !JSON.stringify(PLANILLA.hojas.dispositivos.datos).includes(credMartin), '');
+      cierto('acceso: un código usado no sirve otra vez',
+        /ya se usó/.test(post({ action: 'canjear', codigo: codMartin, dispositivo: 'd-otro' }).error), '');
+      cierto('acceso: un código inventado no sirve', /no existe/.test(post({ action: 'canjear', codigo: 'BIOMA-ZZZZ', dispositivo: 'x' }).error), '');
+      const credJota = post({ action: 'canjear', codigo: codJota, dispositivo: 'd-jota' }).credencial;
+
+      r = sync({ credencial: credMartin });
+      igual('acceso: con su credencial, Administración recibe todo',
+        [r.acceso.persona, r.acceso.permiso, r.movimientos.length, r.deudas.length, r.ventas.length, !!r.planilla],
+        ['Martín', 'administracion', 4, 1, 2, true]);
+
+      r = sync({ credencial: credJota });
+      igual('acceso: Comercialización no recibe movimientos, deudas, ventas, horas ni la planilla',
+        ['movimientos', 'deudas', 'ventas', 'horas', 'trabajadores', 'planilla', 'conceptos', 'ventasTotal'].filter((k) => k in r),
+        []);
+      igual('acceso: …y la app las da por «sin cambios», así no las pisa', ['movimientos', 'deudas', 'ventas'].every((k) => r.sinCambios.includes(k)), true);
+      igual('acceso: …pero sí productos, oferta y productores', [r.productos.length, 'oferta' in r, 'productores' in r], [2, true, true]);
+
+      const antesEgr = JSON.stringify(PLANILLA.hojas.egresos.datos);
+      const antesIng = JSON.stringify(PLANILLA.hojas.ingresos.datos);
+      r = sync({ credencial: credJota,
+        movimientos: [{ id: 'eX', tipo: 'egreso', fecha: '2026-08-05', concepto: 'robo', monto: 999, mod: 200 }],
+        deudas: [{ id: 'dX', fecha: '2026-08-05', persona: 'X', concepto: 'x', monto: 1, direccion: 'debemos', estado: 'pendiente', mod: 200 }],
+        borrados: [{ id: 'i1', mod: 300 }, { id: 'p2', mod: 300 }],
+        productos: [{ id: 'p1', nombre: 'Acelga', unidad: 'kg', presentacion: '', chacra: 3500, activo: true, mod: 300, categoria: 'hortaliza' }] });
+      igual('acceso: lo que Comercialización mande de egresos o ingresos se ignora',
+        [JSON.stringify(PLANILLA.hojas.egresos.datos) === antesEgr, JSON.stringify(PLANILLA.hojas.ingresos.datos) === antesIng,
+         PLANILLA.hojas.deudas.datos.length], [true, true, 2]);
+      igual('acceso: …sus tumbas borran solo lo suyo (un producto sí, un ingreso no)',
+        [PLANILLA.hojas.ingresos.datos.some((f) => f[0] === 'i1'), PLANILLA.hojas.productos.datos.some((f) => f[0] === 'p2')], [true, false]);
+      igual('acceso: …y lo suyo se guarda', PLANILLA.hojas.productos.datos.find((f) => f[0] === 'p1')[4], 3500);
+
+      cierto('acceso: Comercialización no maneja el equipo',
+        /Solo Administración/.test(post({ action: 'equipo', que: 'ver', credencial: credJota }).error), '');
+
+      igual('acceso: sin un código propio activado no se puede cerrar la entrada (te quedarías afuera)',
+        /Primero activá/.test(post({ action: 'equipo', que: 'entrada', cerrar: true }).error), true);
+      r = post({ action: 'equipo', que: 'entrada', cerrar: true, credencial: credMartin });
+      igual('acceso: con su código, Administración cierra la entrada sin código', [r.ok, r.acceso.abierta], [true, false]);
+      r = sync({});
+      igual('acceso: cerrada, un teléfono sin código no recibe nada', [r.sin_permiso, 'movimientos' in r, r.api], [true, false, API]);
+      igual('acceso: …y la dirección sola tampoco muestra nada', [doGet().sin_permiso, 'movimientos' in doGet()], [true, false]);
+      cierto('acceso: una credencial inventada no entra', sync({ credencial: 'AAAA-BBBB' }).sin_permiso, '');
+
+      igual('acceso: no podés darte de baja a vos', post({ action: 'equipo', que: 'baja', nombre: 'martin', credencial: credMartin }).error,
+        'No podés darte de baja a vos.');
+      igual('acceso: ni cambiarte el permiso', post({ action: 'equipo', que: 'permiso', nombre: 'Martín', permiso: 'comercializacion', credencial: credMartin }).error,
+        'No podés cambiarte tu propio permiso.');
+      const codJota2 = post({ action: 'equipo', que: 'invitar', nombre: 'Jota', credencial: credMartin }).codigo;
+      r = post({ action: 'equipo', que: 'baja', nombre: 'Jota', credencial: credMartin });
+      igual('acceso: la baja apaga sus teléfonos en el acto y sus códigos sin usar',
+        [r.ok, r.equipo.find((m) => m.nombre === 'Jota').activo, r.invitaciones.length], [true, false, 0]);
+      cierto('acceso: …Jota ya no sincroniza (aunque su acceso estaba recordado)', sync({ credencial: credJota }).sin_permiso, '');
+      cierto('acceso: …y el código que tenía sin usar tampoco sirve',
+        /anulado/.test(post({ action: 'canjear', codigo: codJota2, dispositivo: 'd-j2' }).error), '');
+
+      post({ action: 'equipo', que: 'reactivar', nombre: 'Jota', credencial: credMartin });
+      cierto('acceso: reactivarlo no revive el teléfono dado de baja: necesita un código nuevo',
+        sync({ credencial: credJota }).sin_permiso, '');
+      const codTachado = post({ action: 'equipo', que: 'invitar', nombre: 'Jota', credencial: credMartin }).codigo;
+      const hi = PLANILLA.hojas.invitaciones;
+      hi.datos.forEach((f) => { if (f[0] === codTachado) f[2] = 'de más'; });
+      cierto('acceso: un código con cualquier cosa que no sea «Libre» queda anulado',
+        /anulado/.test(post({ action: 'canjear', codigo: codTachado, dispositivo: 'd-j3' }).error), '');
+
+      r = post({ action: 'equipo', que: 'permiso', nombre: 'Jota', permiso: 'administracion', credencial: credMartin });
+      const codJota4 = post({ action: 'equipo', que: 'invitar', nombre: 'Jota', credencial: credMartin }).codigo;
+      const credJota4 = post({ action: 'canjear', codigo: codJota4, dispositivo: 'd-j4' }).credencial;
+      igual('acceso: el permiso es de la persona: cambiarlo vale para su teléfono nuevo',
+        sync({ credencial: credJota4 }).acceso.permiso, 'administracion');
+
+      r = post({ action: 'equipo', que: 'entrada', cerrar: false, credencial: credMartin });
+      igual('acceso: la entrada se puede volver a abrir', [r.ok, sync({}).acceso.sinCodigo], [true, true]);
+      delete PROPS.entradaSinCodigo;
     }
 
     if (!antes) cierto('(no está _Code.antes.gs: no se comparó con el código anterior)', true, '');

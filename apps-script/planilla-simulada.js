@@ -138,5 +138,21 @@ window.Utilities = {
   formatDate: (d, _tz, patron) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}${
     patron === 'yyyy-MM' ? '' : `-${String(d.getDate()).padStart(2, '0')}`}`,
 };
+// La huella: no hace falta SHA-256 de verdad, alcanza con que sea siempre la misma
+// para el mismo texto y distinta para otro (32 bytes con signo, como Apps Script).
+window.Utilities.DigestAlgorithm = { SHA_256: 'sha256' };
+window.Utilities.Charset = { UTF_8: 'utf8' };
+window.Utilities.computeDigest = (_alg, texto) => {
+  const out = [];
+  let h = 2166136261;
+  for (let r = 0; r < 32; r++) {
+    for (let i = 0; i < texto.length; i++) h = Math.imul(h ^ texto.charCodeAt(i) ^ r, 16777619) >>> 0;
+    out.push(((h >>> 8) & 255) - 128);
+  }
+  return out;
+};
+window.CacheService = { getScriptCache: () => ({
+  get: (k) => CACHE_SIM[k] ?? null, put: (k, v) => { CACHE_SIM[k] = v; }, remove: (k) => { delete CACHE_SIM[k]; } }) };
+const CACHE_SIM = {};
 window.ContentService = { createTextOutput: (s) => ({ setMimeType: () => JSON.parse(s) }), MimeType: { JSON: 'json' } };
 window.Charts = { ChartType: {} };

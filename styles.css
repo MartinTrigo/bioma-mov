@@ -917,3 +917,28 @@ input:focus, select:focus { border-color: var(--marca); }
 .saldar-botones .btn { flex: 1; margin: 0; }
 .saldar .row { display: flex; gap: 10px; }
 .saldar .row label { flex: 1; min-width: 0; }
+
+/* Ajustes → Equipo (21/12): quién entra, con qué permiso, y sus códigos. */
+#equipo-panel { margin-top: 10px; }
+.eq-tit { font-size: .9rem; color: var(--marca-oscuro); margin: 14px 0 6px; }
+.eq-persona { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px;
+  display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; }
+.eq-persona.baja { opacity: .6; }
+.eq-nombre { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.eq-nombre .hint { margin: 0; }
+.eq-persona select { font: inherit; font-size: .85rem; padding: 4px 6px; border-radius: 8px;
+  border: 1px solid var(--linea); background: var(--blanco); color: var(--tinta); }
+.eq-acciones { display: flex; gap: 6px; justify-content: flex-end; }
+.btn-chico { font: inherit; font-size: .78rem; padding: 4px 9px; border-radius: 8px; cursor: pointer;
+  background: var(--marca-suave); color: var(--marca-oscuro); border: 1px solid var(--marca); }
+.btn-chico.peligro { background: none; color: var(--neg); border-color: var(--neg); }
+.eq-nuevo { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.eq-nuevo input, .eq-nuevo select { font: inherit; padding: 8px; border-radius: 10px;
+  border: 1px solid var(--linea); background: var(--blanco); color: var(--tinta); }
+.eq-nuevo .btn { grid-column: 1 / -1; margin-top: 0; }
+.eq-codigo { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 6px 0; border-bottom: 1px solid var(--linea); font-size: .85rem; }
+.eq-recien { background: var(--marca-suave); border: 1px solid var(--marca); border-radius: 12px;
+  padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.eq-recien .hint { margin: 0; }
+.area-op[hidden] { display: none; }

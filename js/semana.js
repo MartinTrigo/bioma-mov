@@ -48,7 +48,7 @@ async function traerSemana(refrescar, semana) {
       const res = await fetch(url, {
         method: 'POST',
         // sin Content-Type: evita el preflight CORS que Apps Script no soporta
-        body: JSON.stringify({ action: 'semana', semana: semana || '', refrescar: !!refrescar })
+        body: JSON.stringify(Acceso.cuerpo({ action: 'semana', semana: semana || '', refrescar: !!refrescar }))
       });
       texto = await res.text();
     } catch (e) {

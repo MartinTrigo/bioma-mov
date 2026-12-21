@@ -42,7 +42,7 @@ function mostrarBotonPlanilla() {
   const url = localStorage.getItem(PLANILLA_URL_KEY) || '';
   const b = $('#btnPlanilla');
   if (!b) return;
-  b.hidden = !/^https:\/\/docs\.google\.com\//.test(url);
+  b.hidden = Acceso.soloVentas() || !/^https:\/\/docs\.google\.com\//.test(url);
   if (!b.hidden) b.href = url;
 }
 function urlSync() { return localStorage.getItem(SYNC_URL_KEY) || ''; }
@@ -83,7 +83,8 @@ async function sincronizar(silencioso) {
     const res = await fetch(url, {
       method: 'POST',
       // sin Content-Type: evita el preflight CORS que Apps Script no soporta
-      body: JSON.stringify({
+      // Acceso.cuerpo suma la credencial de este teléfono (21/12, API 16).
+      body: JSON.stringify(Acceso.cuerpo({
         action: 'sync',
         // Identifica a esta versión de la app. El servidor solo acepta
         // conceptos de clientes >= 2: los anteriores mandaban su lista
@@ -100,9 +101,18 @@ async function sincronizar(silencioso) {
         // Las firmas de lo que ya está en el dispositivo. El envío completo de
         // una vez por día va sin ellas: así también se pide todo de vuelta.
         firmas: !completo && db.apiServidor >= API_FIRMAS ? (db.firmas || {}) : {}
-      })
+      }))
     });
     const remoto = await res.json();
+    /* Sin permiso: se olvida la credencial, nunca lo cargado. Lo que no
+       subió sigue en el teléfono y viaja cuando se active un código. */
+    if (remoto.sin_permiso) {
+      Acceso.olvidar(remoto.error);
+      aplicarPermiso();
+      setSyncEstado('!');
+      if (!silencioso) toast(remoto.error || 'Este teléfono necesita un código');
+      return;
+    }
     if (remoto.error) throw new Error(remoto.error);
 
     if (!(remoto.api >= API_MINIMA)) {
@@ -215,7 +225,14 @@ async function sincronizar(silencioso) {
     // Qué versión del script respondió: hay campos que solo se pueden editar
     // si la planilla los guarda (ver API_PUBLICO en productos.js).
     db.apiServidor = remoto.api;
-    if (remoto.planilla) { localStorage.setItem(PLANILLA_URL_KEY, remoto.planilla); mostrarBotonPlanilla(); }
+    // Quién es este teléfono y qué puede ver: lo dice el servidor cada vez.
+    if (remoto.acceso) {
+      Acceso.anotar(remoto.acceso);
+      Acceso.rechazado = '';
+      vaciarLoAjeno();
+      aplicarPermiso();
+    }
+    if (remoto.planilla && !Acceso.soloVentas()) { localStorage.setItem(PLANILLA_URL_KEY, remoto.planilla); mostrarBotonPlanilla(); }
     db.ultimaSync = new Date().toISOString();
     // Hasta acá llegó todo. Lo tocado mientras viajaba el pedido tiene un mod
     // posterior y entra en la próxima.
@@ -300,6 +317,7 @@ function actualizarSyncInfo() {
   // Sin URL la app parece vacía aunque los datos estén a salvo en la
   // planilla: el aviso evita que se confunda con una pérdida de datos.
   $('#aviso-sync').classList.toggle('hidden', !!urlSync());
+  if (typeof pintarAcceso === 'function') pintarAcceso();
 }
 
 $('#btnSync').addEventListener('click', () => {
@@ -327,9 +345,10 @@ $('#btnSyncSave').addEventListener('click', () => {
 
 $('#aviso-sync').addEventListener('click', () => $('#btnExport').click());
 
-/* Arma el enlace de alta para otro teléfono o computadora. Cuidado: lleva
-   la URL del Web App, que funciona como contraseña de los datos. Se manda
-   solo a quien tenga que usar la app. */
+/* Arma el enlace de alta para otro teléfono o computadora. Lleva la URL del
+   Web App: mientras la entrada sin código esté abierta, alcanza para ver
+   todo. Para una persona nueva, mejor el enlace con su código (Ajustes →
+   Equipo), que trae las dos cosas. */
 $('#btnEnlaceDispositivo').addEventListener('click', async () => {
   const url = urlSync();
   if (!url) { toast('Primero configurá la sincronización acá'); return; }
@@ -350,20 +369,28 @@ $('#btnEnlaceDispositivo').addEventListener('click', async () => {
    se usa, para que no quede en la barra de direcciones. */
 function configurarDesdeEnlace() {
   const h = location.hash || '';
-  const i = h.indexOf('sync=');
-  if (i < 0) return;
-
-  let url = '';
-  try { url = decodeURIComponent(h.slice(i + 5)); } catch (e) { url = ''; }
+  /* El enlace de un código (Ajustes → Equipo) trae también «codigo=…»: la
+     app se conecta y activa el código de una. Solo «#codigo=…» sirve en un
+     teléfono que ya está conectado. */
+  let datos;
+  try { datos = new URLSearchParams(h.slice(1)); } catch (e) { datos = new URLSearchParams(); }
+  const codigo = (datos.get('codigo') || '').trim();
   const limpiarHash = () =>
     history.replaceState(null, '', location.pathname + location.search);
+  const i = h.indexOf('sync=');
+  if (i < 0) {
+    if (codigo && urlSync()) { limpiarHash(); canjearCodigo(codigo); }
+    return;
+  }
+
+  let url = datos.get('sync') || '';
 
   if (!url.startsWith('https://script.google.com/')) {
     limpiarHash();
     toast('El enlace no trae una dirección válida');
     return;
   }
-  if (url === urlSync()) { limpiarHash(); return; } // ya estaba configurada
+  if (url === urlSync()) { limpiarHash(); if (codigo) canjearCodigo(codigo); return; } // ya estaba configurada
 
   const yaHabia = !!urlSync();
   const msg = yaHabia
@@ -375,7 +402,8 @@ function configurarDesdeEnlace() {
     localStorage.setItem(SYNC_URL_KEY, url);
     limpiarHash();
     actualizarSyncInfo();
-    sincronizar(false);
+    if (codigo) canjearCodigo(codigo);
+    else sincronizar(false);
   } else {
     limpiarHash();
   }

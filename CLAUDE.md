@@ -18,8 +18,9 @@ que produce en **Chacra Tica** (Comarca Andina del Paralelo 42).
 - **Y la respuesta trae solo lo que cambió (API 12):** cada lista viaja con
   su firma y vuelve "sin cambios" si la app ya la tiene (DECISIONES 16). Si se
   suma un campo a una hoja, va en `COLUMNAS` y con eso entra en la firma.
-- **Esta app la usan solo Martín y Luna**, que llevan administración y
-  comercialización. Los demás socios están en MonAgric, no acá.
+- **La usan Martín y Luna (Administración) y Jota (Comercialización)**, cada
+  uno con su código desde el 21/12 (ver «Acceso»). Los demás socios están en
+  AMA Producción, no acá.
 - **App publicada:** <https://martintrigo.github.io/bioma-mov/>
 - **Planilla:** `bioma-db` en Drive, carpeta del proyecto.
 - **Repositorio: PÚBLICO.** Nunca subir la URL del Web App ni datos reales.
@@ -82,6 +83,7 @@ index.html          las pantallas
 styles.css          estilo (paleta verde/tierra del logo)
 js/util.js          helpers: $, fmt, fechas, esc, toast
 js/db.js            estado local (localStorage) y su esquema
+js/acceso.js        la credencial de este teléfono y el permiso (21/12)
 js/sincro.js        sincronización con la planilla
 js/movimientos.js   egresos (los ingresos se cargan desde Ventas)
 js/deudas.js        deudas
@@ -98,6 +100,7 @@ js/oferta.js        pestaña Oferta (19/12): repartir el stock de la semana
 js/pagos.js         pestaña Pagos: la cuenta de cada trabajador y registrar
                     sus pagos (se guardan como egresos de sueldos)
 js/respaldo.js      exportar / importar
+js/equipo.js        Ajustes → Acceso y la pantalla Equipo (21/12)
 app.js              arranque y pestañas (se carga ÚLTIMO)
 apps-script/Code.gs  el "servidor": vive en la planilla
 apps-script/Cuentas.gs  endpoint SOLO LECTURA de cuentas de trabajadores,
@@ -142,6 +145,37 @@ con la marca ámbar se confundía), `--neg` rojo con su "−" (negativos,
 deudas). Sobre el trigo la letra blanca no se lee: va oscura. Letra sobre un fondo de color:
 `--sobre-color` (blanca en claro, oscura en oscuro).
 
+## Acceso: un código por persona (21/12, API 16)
+
+Como AMA Producción (de donde salen las reglas) y Cocina Viva:
+
+- Cada persona canjea **una vez** un código (`BIOMA-XXXX`) y su teléfono guarda
+  una credencial larga (`bioma_credencial`); la planilla guarda solo su
+  **huella SHA-256**. Cada pedido viaja con ella (`Acceso.cuerpo`).
+- Tres hojas **ocultas** en bioma-db: `equipo` (nombre, permiso, activo),
+  `invitaciones` y `dispositivos`. Se manejan desde **Ajustes → Equipo y
+  códigos** (solo Administración): código nuevo, permiso, baja, anular.
+- **El permiso es de la persona**, no del teléfono, y **el nombre lo pone quien
+  crea el código** (lecciones de Producción). Un código sirve solo si dice
+  exactamente «Libre» (de Cocina Viva). La baja apaga todos sus teléfonos y
+  sus códigos sin usar en el acto. Nadie puede darse de baja ni cambiarse el
+  permiso a sí mismo.
+- **Comercialización** escribe y recibe solo productos, oferta y productores
+  (`recortarEntrada_`, `recortarSalida_`): movimientos, deudas y ventas vuelven
+  como «sin cambios» y la app los vacía (`vaciarLoAjeno`); no recibe horas,
+  conceptos ni la dirección de la planilla. Sus tumbas no pueden borrar
+  nada ajeno. En pantalla tiene solo el área Ventas. **El recorte lo hace el
+  servidor**: esconder pestañas no es la seguridad.
+- **Transición**: mientras la entrada sin código esté abierta (propiedad del
+  documento `entradaSinCodigo` vacía), un pedido sin credencial pasa con todos
+  los permisos, como antes. Se cierra desde Equipo, y **solo desde un teléfono
+  con código de Administración activado** (si no, te dejarías afuera).
+  Cerrada, `doGet` tampoco devuelve nada.
+- El acceso se recuerda 2 minutos (CacheService); la baja lo olvida en el acto.
+- El enlace de un código trae la dirección y el código juntos
+  (`#sync=…&codigo=…`): abre, conecta y activa.
+- Pruebas: la sección «Acceso» de `apps-script/pruebas-servidor.html`.
+
 ## Reglas duras (romperlas ya causó problemas reales)
 
 1. **La planilla manda.** La hoja `conceptos` es la única fuente de verdad de
@@ -165,8 +199,9 @@ deudas). Sobre el trigo la letra blanca no se lee: va oscura. Letra sobre un fon
 4. **Al actualizar el Apps Script**: Implementar → **Administrar
    implementaciones** → ✏ → Nueva versión. Nunca "Nueva implementación": crea
    otra URL y quedan dos versiones peleando.
-5. **Nada de secretos en el repo.** Es público. La URL del Web App es la
-   contraseña de los datos.
+5. **Nada de secretos en el repo.** Es público. Hasta el 21/12 la URL del Web
+   App era la contraseña de los datos; con la entrada sin código cerrada,
+   sola ya no abre nada (ver «Acceso»), pero igual no va al repo.
 6. **Verificar en el navegador antes de publicar.** Levantar
    `python -m http.server 8642` y ejercitar el cambio de verdad, no solo leer
    el código. Los peores errores de este proyecto pasaron por no hacerlo.

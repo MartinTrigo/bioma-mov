@@ -29,7 +29,7 @@
 // Versión del protocolo. La app rechaza las respuestas que no la traigan:
 // así una implementación vieja que haya quedado publicada no puede
 // sobrescribir los datos del teléfono con un esquema que ya no existe.
-var API = 15; // 15: marca o proveedor de cada producto (20/12) · 14: oferta y productores (19/12)
+var API = 16; // 16: código por persona y permisos (21/12) · 15: marca o proveedor (20/12) · 14: oferta y productores (19/12)
 var API_13_NOTA_ = 13; // 9: action 'proyeccion' · 10: presentación al público · 11: escribe por cambios
            // 12: no repite las listas que la app ya tiene (firmas) · 13: action 'semana'
 
@@ -122,6 +122,12 @@ var COLOR = {
 /* ================= Puntos de entrada ================= */
 
 function doGet() {
+  /* Con la entrada sin código cerrada, la dirección sola no muestra nada:
+     es lo que hacía que la URL fuera la contraseña de toda la economía. */
+  if (entradaCerrada_()) {
+    return salidaJson_({ api: API, ok: false, sin_permiso: true,
+      error: 'AMA Economía pide un código por persona. Entrá desde la app.' });
+  }
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -145,8 +151,22 @@ function doGet() {
 function doPost(e) {
   /* La proyección no toca ninguna hoja: va antes del candado, así no hace
      esperar a una sincronización ni la espera. */
+  var acceso;
   try {
     var pedido = JSON.parse(e.postData.contents);
+    // Lo único abierto sin credencial: canjear el código de invitación.
+    if (pedido && pedido.action === 'canjear') {
+      return salidaJson_(canjearInvitacion_(pedido.codigo, pedido.dispositivo));
+    }
+    /* Nada se lee ni se escribe sin permiso (21/12, API 16). Mientras la
+       entrada sin código esté abierta, un pedido sin credencial pasa como
+       antes: así los teléfonos de siempre andan hasta que cada uno active
+       su código. Ver la sección «Acceso», al final. */
+    acceso = permisoDe_(pedido || {});
+    if (!acceso.ok) return salidaJson_(Object.assign({ api: API }, acceso));
+    if (pedido && pedido.action === 'equipo') {
+      return salidaJson_(Object.assign({ api: API }, equipoAccion_(pedido, acceso)));
+    }
     if (pedido && pedido.action === 'proyeccion') {
       return salidaJson_(proyeccion_(!!pedido.refrescar));
     }
@@ -163,7 +183,7 @@ function doPost(e) {
   try {
     asegurarEsquema_();
     var datos = JSON.parse(e.postData.contents);
-    return salidaJson_(sincronizar_(datos));
+    return salidaJson_(sincronizar_(datos, acceso));
   } catch (err) {
     return salidaJson_({ error: String(err) });
   } finally {
@@ -173,9 +193,15 @@ function doPost(e) {
 
 /* ================= Sincronización ================= */
 
-function sincronizar_(entrada) {
+function sincronizar_(entrada, acceso) {
   NORMALIZAR_ = [];
+  acceso = acceso || { ok: true, permiso: 'administracion', persona: '', sinCodigo: true };
   var estado = leerEstado_();
+  /* Comercialización (21/12): escribe solo productos, oferta y productores, y
+     recibe solo eso. Lo demás que mande se ignora; no se lo rechaza para que
+     un teléfono con algo viejo cargado no quede trabado. */
+  var soloVentas = acceso.permiso !== 'administracion';
+  if (soloVentas) entrada = recortarEntrada_(entrada, estado);
   // Lo cargado a mano en la planilla (sin id, con la fecha como texto) se
   // guarda ya normalizado en su propio renglón: ver persistirNormalizados_.
   var normalizados = persistirNormalizados_();
@@ -299,6 +325,8 @@ function sincronizar_(entrada) {
     if (suya && (suya === despues || suya === firmaDe_(partes[k][1], k))) salida.sinCambios.push(k);
     else salida[k] = partes[k][0];
   });
+  salida.acceso = datosDeAcceso_(acceso);
+  if (soloVentas) recortarSalida_(salida, estado, movimientos, deudas, ventas);
   return salida;
 }
 
@@ -2970,4 +2998,351 @@ function diagnostico_() {
 function salidaJson_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+
+/* ================= Acceso: un código por persona (21/12, API 16) =================
+   Hasta acá la dirección del servicio era la contraseña de toda la economía:
+   quien la tuviera veía sueldos, deudas y ventas, y podía escribir. Ahora,
+   como en AMA Producción:
+
+   · Cada persona canjea UNA VEZ un código y su teléfono recibe una
+     credencial larga al azar. La planilla guarda solo su huella SHA-256: de
+     la huella no se puede volver a la credencial.
+   · El permiso es de la PERSONA (hoja «equipo»), no del teléfono: cambiarlo
+     vale para todos sus teléfonos, y la baja los apaga todos.
+   · El nombre lo pone quien crea el código («para quién»), nunca quien lo
+     activa: en Producción así quedaron «Luna pc» y «Lucas» por «Luqui».
+   · Un código sirve solo si dice exactamente «Libre» (de Cocina Viva): tachar
+     un código escribiendo cualquier otra cosa lo inutiliza.
+   · Transición: mientras la entrada sin código esté abierta, un pedido SIN
+     credencial pasa con todos los permisos, como antes. Se cierra desde
+     Ajustes → Equipo, y solo desde un teléfono que ya activó su código de
+     administración (así nadie se deja afuera a sí mismo).
+
+   Las tres hojas están ocultas en bioma-db. Se pueden mirar (clic derecho en
+   las pestañas → Ver hojas ocultas), pero todo se maneja desde la app. */
+
+var PERMISOS = { administracion: 'Administración', comercializacion: 'Comercialización' };
+var ACCESO_ENCABEZADOS = {
+  equipo: ['nombre', 'permiso', 'activo', 'alta', 'nota'],
+  invitaciones: ['código', 'para quién', 'estado', 'creada', 'usada el', 'dispositivo'],
+  dispositivos: ['dispositivo', 'persona', 'activo', 'alta', 'última actividad', 'huella']
+};
+var ACCESO_RECORDADO = 120; // segundos: una baja tarda a lo sumo esto (y se olvida al darla)
+
+function hojaAcceso_(nombre) {
+  var ss = SpreadsheetApp.getActive();
+  var h = ss.getSheetByName(nombre);
+  if (!h) {
+    h = ss.insertSheet(nombre);
+    h.appendRow(ACCESO_ENCABEZADOS[nombre]);
+    h.setFrozenRows(1);
+    h.hideSheet();
+  }
+  return h;
+}
+function filasAcceso_(nombre) {
+  var h = hojaAcceso_(nombre);
+  var n = h.getLastRow() - 1;
+  return n > 0 ? h.getRange(2, 1, n, ACCESO_ENCABEZADOS[nombre].length).getValues() : [];
+}
+function cacheAcceso_() {
+  try { return CacheService.getScriptCache(); } catch (e) { return null; }
+}
+function siNo_(v) { return String(v || '').trim().toUpperCase().indexOf('S') === 0; }
+function claveNombre_(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+}
+function rechazo_(motivo) { return { ok: false, sin_permiso: true, error: motivo }; }
+
+function huella_(texto) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+                                      String(texto), Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    return ('0' + (b < 0 ? b + 256 : b).toString(16)).slice(-2);
+  }).join('');
+}
+function alAzar_(largo) {
+  var letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sin I, O, 0 ni 1: se confunden
+  var s = '';
+  for (var i = 0; i < largo; i++) s += letras.charAt(Math.floor(Math.random() * letras.length));
+  return s;
+}
+
+function entradaCerrada_() {
+  return PropertiesService.getDocumentProperties().getProperty('entradaSinCodigo') === 'cerrada';
+}
+
+// La persona en la hoja «equipo», o null.
+function deEquipo_(nombre) {
+  var k = claveNombre_(nombre);
+  if (!k) return null;
+  var filas = filasAcceso_('equipo');
+  for (var i = 0; i < filas.length; i++) {
+    if (claveNombre_(filas[i][0]) !== k) continue;
+    var permiso = claveNombre_(filas[i][1]).indexOf('admin') === 0 ? 'administracion' : 'comercializacion';
+    return { fila: i + 2, nombre: String(filas[i][0]).trim(), permiso: permiso,
+             activo: filas[i][2] === '' ? true : siNo_(filas[i][2]) };
+  }
+  return null;
+}
+
+/* Quién pide. {ok, persona, permiso, sinCodigo} o un rechazo.
+   Se recuerdan solo los permitidos y por dos minutos: con la entrada cerrada
+   cada pedido miraría si no las dos hojas. */
+function permisoDe_(pedido) {
+  var cred = String(pedido.credencial || '');
+  if (!cred) {
+    if (entradaCerrada_()) {
+      return rechazo_('Este teléfono necesita un código. Pedíselo a quien administra AMA Economía.');
+    }
+    return { ok: true, persona: '', permiso: 'administracion', sinCodigo: true };
+  }
+  var laHuella = huella_(cred);
+  var cache = cacheAcceso_();
+  var llave = 'acceso_' + laHuella.slice(0, 40);
+  var guardado = cache && cache.get(llave);
+  if (guardado) { try { return JSON.parse(guardado); } catch (e) { /* se vuelve a mirar */ } }
+
+  var filas = filasAcceso_('dispositivos');
+  for (var i = 0; i < filas.length; i++) {
+    if (String(filas[i][5]) !== laHuella) continue;
+    if (!siNo_(filas[i][2])) return rechazo_('Este teléfono fue dado de baja. Pedí un código nuevo.');
+    var m = deEquipo_(filas[i][1]);
+    if (!m || !m.activo) return rechazo_('Tu acceso a AMA Economía está dado de baja.');
+    var r = { ok: true, persona: m.nombre, permiso: m.permiso, sinCodigo: false };
+    marcarActividad_(i + 2, laHuella);
+    if (cache) cache.put(llave, JSON.stringify(r), ACCESO_RECORDADO);
+    return r;
+  }
+  return rechazo_('Este teléfono tiene una credencial que no se reconoce. Pedí un código nuevo.');
+}
+
+// Cuándo se lo vio por última vez (de a una escritura cada dos minutos, a lo sumo).
+function marcarActividad_(fila, laHuella) {
+  try {
+    var h = hojaAcceso_('dispositivos');
+    if (String(h.getRange(fila, 6).getValue()) !== laHuella) return;
+    h.getRange(fila, 5).setValue(new Date());
+  } catch (e) { /* no es motivo para negar el acceso */ }
+}
+
+function olvidarAcceso_() {
+  var cache = cacheAcceso_();
+  if (!cache) return;
+  filasAcceso_('dispositivos').forEach(function (f) {
+    if (f[5]) cache.remove('acceso_' + String(f[5]).slice(0, 40));
+  });
+}
+
+// Lo que la app necesita saber de quién es: viaja en cada sincronización.
+function datosDeAcceso_(acceso) {
+  return { persona: acceso.persona || '', permiso: acceso.permiso,
+           sinCodigo: !!acceso.sinCodigo, abierta: !entradaCerrada_() };
+}
+
+// Canjea el código por una credencial. El código queda usado y no sirve más.
+function canjearInvitacion_(codigo, dispositivo) {
+  codigo = String(codigo || '').trim().toUpperCase();
+  if (!codigo) return Object.assign({ api: API }, rechazo_('Escribí el código.'));
+  if (!dispositivo) return Object.assign({ api: API }, rechazo_('Falta el identificador del teléfono.'));
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var h = hojaAcceso_('invitaciones');
+    var filas = filasAcceso_('invitaciones');
+    for (var i = 0; i < filas.length; i++) {
+      if (String(filas[i][0]).trim().toUpperCase() !== codigo) continue;
+      // Solo «Libre» sirve: cualquier otra cosa escrita ahí lo anula.
+      if (String(filas[i][2]).trim().toLowerCase() !== 'libre') {
+        return Object.assign({ api: API }, rechazo_(String(filas[i][2]).trim().toLowerCase() === 'usado'
+          ? 'Ese código ya se usó en otro teléfono. Pedí uno nuevo.'
+          : 'Ese código fue anulado. Pedí uno nuevo.'));
+      }
+      var m = deEquipo_(filas[i][1]);
+      if (!m || !m.activo) {
+        return Object.assign({ api: API }, rechazo_('«' + filas[i][1] + '» no está activo en el equipo de AMA Economía.'));
+      }
+      var credencial = alAzar_(8) + '-' + alAzar_(8) + '-' + alAzar_(8);
+      hojaAcceso_('dispositivos').appendRow([String(dispositivo), m.nombre, 'SÍ', new Date(), new Date(),
+                                              huella_(credencial)]);
+      h.getRange(i + 2, 3, 1, 4).setValues([['Usado', filas[i][3], new Date(), String(dispositivo)]]);
+      return { api: API, ok: true, credencial: credencial, persona: m.nombre, permiso: m.permiso,
+               abierta: !entradaCerrada_() };
+    }
+    return Object.assign({ api: API }, rechazo_('Ese código no existe. Fijate que esté bien escrito.'));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---- La pantalla Equipo (solo Administración) ---- */
+function equipoAccion_(pedido, acceso) {
+  if (acceso.permiso !== 'administracion') return rechazo_('Solo Administración maneja el equipo.');
+  var que = String(pedido.que || 'ver');
+  if (que === 'ver') return verEquipo_(acceso);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var r = cambiarEquipo_(que, pedido, acceso);
+    olvidarAcceso_();
+    if (r.ok) Object.assign(r, verEquipo_(acceso));
+    return r;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function verEquipo_(acceso) {
+  var telefonos = {}, ultima = {};
+  filasAcceso_('dispositivos').forEach(function (f) {
+    var k = claveNombre_(f[1]);
+    if (!siNo_(f[2])) return;
+    telefonos[k] = (telefonos[k] || 0) + 1;
+    var t = f[4] instanceof Date ? f[4].getTime() : 0;
+    if (t > (ultima[k] || 0)) ultima[k] = t;
+  });
+  var equipo = filasAcceso_('equipo').filter(function (f) { return String(f[0]).trim(); }).map(function (f) {
+    var m = deEquipo_(f[0]);
+    var k = claveNombre_(f[0]);
+    return { nombre: m.nombre, permiso: m.permiso, activo: m.activo,
+             telefonos: telefonos[k] || 0, ultima: ultima[k] ? new Date(ultima[k]).toISOString() : '' };
+  });
+  var invitaciones = filasAcceso_('invitaciones').filter(function (f) {
+    return String(f[2]).trim().toLowerCase() === 'libre';
+  }).map(function (f) {
+    return { codigo: String(f[0]), para: String(f[1]),
+             creada: f[3] instanceof Date ? f[3].toISOString() : String(f[3] || '') };
+  });
+  return { ok: true, equipo: equipo, invitaciones: invitaciones, permisos: PERMISOS,
+           acceso: datosDeAcceso_(acceso) };
+}
+
+function cambiarEquipo_(que, p, acceso) {
+  var nombre = String(p.nombre || '').trim();
+  var permiso = PERMISOS[p.permiso] ? p.permiso : '';
+  var yo = claveNombre_(acceso.persona);
+  var heq = hojaAcceso_('equipo');
+
+  if (que === 'invitar') {
+    if (!nombre) return { ok: false, error: 'Escribí para quién es el código.' };
+    var m = deEquipo_(nombre);
+    if (!m) {
+      if (!permiso) return { ok: false, error: 'Elegí qué permiso tiene.' };
+      heq.appendRow([nombre, PERMISOS[permiso], 'SÍ', new Date(), '']);
+      m = deEquipo_(nombre);
+    } else {
+      if (!m.activo) return { ok: false, error: m.nombre + ' está dado de baja: reactivalo primero.' };
+      if (permiso && permiso !== m.permiso) {
+        if (claveNombre_(m.nombre) === yo) return { ok: false, error: 'No podés cambiarte tu propio permiso.' };
+        heq.getRange(m.fila, 2).setValue(PERMISOS[permiso]);
+        m.permiso = permiso;
+      }
+    }
+    var codigo = 'BIOMA-' + alAzar_(4);
+    hojaAcceso_('invitaciones').appendRow([codigo, m.nombre, 'Libre', new Date(), '', '']);
+    return { ok: true, codigo: codigo, nombre: m.nombre, permiso: m.permiso };
+  }
+
+  if (que === 'permiso') {
+    var mp = deEquipo_(nombre);
+    if (!mp) return { ok: false, error: '«' + nombre + '» no está en el equipo.' };
+    if (!permiso) return { ok: false, error: 'Ese permiso no existe.' };
+    if (claveNombre_(mp.nombre) === yo) return { ok: false, error: 'No podés cambiarte tu propio permiso.' };
+    heq.getRange(mp.fila, 2).setValue(PERMISOS[permiso]);
+    return { ok: true };
+  }
+
+  if (que === 'baja' || que === 'reactivar') {
+    var mb = deEquipo_(nombre);
+    if (!mb) return { ok: false, error: '«' + nombre + '» no está en el equipo.' };
+    if (que === 'reactivar') { heq.getRange(mb.fila, 3).setValue('SÍ'); return { ok: true }; }
+    if (claveNombre_(mb.nombre) === yo) return { ok: false, error: 'No podés darte de baja a vos.' };
+    heq.getRange(mb.fila, 3).setValue('NO');
+    // Sus teléfonos y sus códigos sin usar dejan de servir en el acto.
+    var hd = hojaAcceso_('dispositivos');
+    filasAcceso_('dispositivos').forEach(function (f, i) {
+      if (claveNombre_(f[1]) === claveNombre_(mb.nombre) && siNo_(f[2])) hd.getRange(i + 2, 3).setValue('NO');
+    });
+    anularCodigosDe_(mb.nombre, '');
+    return { ok: true };
+  }
+
+  if (que === 'anular') {
+    var n = anularCodigosDe_('', String(p.codigo || ''));
+    return n ? { ok: true } : { ok: false, error: 'Ese código ya no está libre.' };
+  }
+
+  if (que === 'entrada') {
+    var props = PropertiesService.getDocumentProperties();
+    if (p.cerrar) {
+      if (acceso.sinCodigo) {
+        return { ok: false, error: 'Primero activá tu propio código de Administración en este teléfono: ' +
+                 'si cerrás la entrada sin código desde acá, te quedás afuera.' };
+      }
+      props.setProperty('entradaSinCodigo', 'cerrada');
+    } else {
+      props.deleteProperty('entradaSinCodigo');
+    }
+    return { ok: true };
+  }
+  return { ok: false, error: 'No sé hacer «' + que + '».' };
+}
+
+// Anula los códigos libres de una persona, o uno solo. Devuelve cuántos.
+function anularCodigosDe_(nombre, codigo) {
+  var h = hojaAcceso_('invitaciones');
+  var n = 0;
+  filasAcceso_('invitaciones').forEach(function (f, i) {
+    if (String(f[2]).trim().toLowerCase() !== 'libre') return;
+    if (codigo ? String(f[0]).trim().toUpperCase() !== codigo.trim().toUpperCase()
+               : claveNombre_(f[1]) !== claveNombre_(nombre)) return;
+    h.getRange(i + 2, 3).setValue('Anulado');
+    n++;
+  });
+  return n;
+}
+
+/* ---- Lo que ve y escribe Comercialización ---- */
+var LISTAS_DE_VENTAS = ['productos', 'oferta', 'productores'];
+
+function idsDe_(listas) {
+  var ids = {};
+  listas.forEach(function (l) { (l || []).forEach(function (x) { if (x && x.id) ids[x.id] = true; }); });
+  return ids;
+}
+
+function recortarEntrada_(entrada, estado) {
+  var permitidos = idsDe_([estado.productos, estado.oferta, estado.productores,
+                           entrada.productos, entrada.oferta, entrada.productores]);
+  var bloqueados = idsDe_([estado.movimientos, estado.deudas, estado.ventas]);
+  return {
+    cliente: entrada.cliente,
+    productos: entrada.productos || [],
+    oferta: entrada.oferta || [],
+    productores: entrada.productores || [],
+    movimientos: [], deudas: [], ventas: [],
+    conceptos: {},
+    // Una tumba solo puede borrar algo de lo suyo (o algo que no existe).
+    borrados: (entrada.borrados || []).filter(function (b) {
+      return b && b.id && (permitidos[b.id] || !bloqueados[b.id]);
+    }),
+    firmas: entrada.firmas || {}
+  };
+}
+
+function recortarSalida_(salida, estado, movimientos, deudas, ventas) {
+  ['movimientos', 'deudas', 'ventas'].forEach(function (k) {
+    delete salida[k];
+    delete salida.firmas[k];
+    if (salida.sinCambios.indexOf(k) < 0) salida.sinCambios.push(k);
+  });
+  ['planilla', 'ventasTotal', 'horas', 'trabajadores', 'horasAl', 'conceptos'].forEach(function (k) {
+    delete salida[k];
+  });
+  if (salida.borrados) {
+    var ajenos = idsDe_([movimientos, deudas, ventas, estado.movimientos, estado.deudas, estado.ventas]);
+    salida.borrados = salida.borrados.filter(function (b) { return !ajenos[b.id]; });
+  }
 }

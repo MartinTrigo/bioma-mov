@@ -37,6 +37,8 @@ document.querySelectorAll('.tabbar button').forEach(btn => {
    área elegida queda guardada en este dispositivo. */
 function elegirArea(area, entrar = true) {
   if (!document.querySelector(`.tabbar button[data-area="${area}"]`)) area = 'contabilidad';
+  // Comercialización tiene solo Ventas (21/12): el servidor ni le manda lo demás.
+  if (Acceso.soloVentas()) area = 'ventas';
   try { localStorage.setItem('bioma-area', area); } catch (e) {}
   document.querySelectorAll('.area-op').forEach(b => b.classList.toggle('active', b.dataset.area === area));
   // El botón de arriba dice dónde se está, con el ícono y el color del área.

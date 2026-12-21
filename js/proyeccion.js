@@ -47,7 +47,7 @@ async function traerProyeccion(refrescar) {
       const res = await fetch(url, {
         method: 'POST',
         // sin Content-Type: evita el preflight CORS que Apps Script no soporta
-        body: JSON.stringify({ action: 'proyeccion', refrescar: !!refrescar })
+        body: JSON.stringify(Acceso.cuerpo({ action: 'proyeccion', refrescar: !!refrescar }))
       });
       texto = await res.text();
     } catch (e) {

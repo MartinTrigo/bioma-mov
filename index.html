@@ -51,6 +51,7 @@
 <div id="aviso-sync" class="aviso hidden">
   ⚠ Sin sincronización configurada — tocá acá para conectar con Drive
 </div>
+<div id="aviso-acceso" class="aviso hidden"></div>
 
 <main id="main">
 
@@ -374,6 +375,21 @@
     <h2>Ajustes</h2>
     <button class="btn btn-sec" id="btnTema" title="Como el teléfono, clara u oscura">◐ Apariencia</button>
     <hr>
+    <!-- Acceso (21/12): quién es este teléfono, activar un código y, para
+         Administración, el equipo. Lo dibuja js/equipo.js. -->
+    <h2>Acceso</h2>
+    <p class="hint" id="acceso-estado"></p>
+    <div id="acceso-canje">
+      <label>Código de acceso
+        <input type="text" id="acceso-codigo" placeholder="BIOMA-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </label>
+      <button class="btn" id="btnCanjear">Activar este teléfono</button>
+    </div>
+    <div id="equipo-bloque" hidden>
+      <button class="btn btn-sec" id="btnEquipo">Equipo y códigos</button>
+      <div id="equipo-panel" hidden></div>
+    </div>
+    <hr>
     <h2>Sincronización con Drive</h2>
     <p class="hint">Pegá acá la URL del Web App de Google Apps Script (ver README). Todos los dispositivos con la misma URL comparten los datos en tu planilla de Drive.</p>
     <label>URL de sincronización
@@ -467,6 +483,7 @@
 
 <script src="js/util.js"></script>
 <script src="js/db.js"></script>
+<script src="js/acceso.js"></script>
 <script src="js/sincro.js"></script>
 <script src="js/movimientos.js"></script>
 <script src="js/deudas.js"></script>
@@ -479,6 +496,7 @@
 <script src="js/oferta.js"></script>
 <script src="js/pagos.js"></script>
 <script src="js/respaldo.js"></script>
+<script src="js/equipo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

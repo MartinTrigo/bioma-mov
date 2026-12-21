@@ -27,14 +27,13 @@ ecosistema AMA, y que funcione como AMA Producción.
    de quién son los proyectos aparte de Cuentas.gs y Economia.gs: siguen
    andando, pero si son de huertabioma dependen de que esa cuenta pueda leer
    bioma-db… y ya no puede. Mirar con huertabioma en script.google.com.
-2. **Códigos por persona**, como Producción y Cocina Viva (`acceso.js`):
-   invitación → credencial (huella SHA-256), baja de a uno, pantalla Equipo.
-   Permisos: Administración (todo), Comercialización (productos, ventas,
-   oferta, stock y proyección; sin egresos, sueldos, pagos, deudas ni
-   resumen) y quizás Solo mirar. **El servidor recorta lo que viaja**, no la
-   pantalla. Modo transición: lo viejo (solo la URL) sigue andando hasta que
-   Martín, Luna y Jota activen; después se apaga. Hoy un GET a la URL
-   devuelve la planilla entera sin pedir nada.
+2. **Códigos por persona: HECHO el 21/12 (API 16, bioma-v58).** Permisos
+   Administración (todo) y Comercialización (Productos, Stock, Oferta; el
+   servidor no le manda ni le acepta lo demás). «Solo mirar» quedó afuera:
+   para que valga, la app tendría que dejar de permitir cargar. Pendiente de
+   Martín: pegar Code.gs + Nueva versión; en Ajustes → Equipo crear los
+   códigos de Martín, Luna y Jota; activarlos; y recién ahí **cerrar la
+   entrada sin código**. Detalle en CLAUDE.md, «Acceso».
 3. **Colores: HECHO el 21/12 (bioma-v57)**, paleta **Trigo**, elegida por
    Martín entre Miel, Dorado y Trigo. Egresos en terracota; Contabilidad en
    ámbar.
