@@ -13,13 +13,20 @@ y **qué depende de qué**.
 Pedido de Martín: que AMA Economía sea una app independiente pero del
 ecosistema AMA, y que funcione como AMA Producción.
 
-1. **Mudar bioma-db a la cuenta de Martín** (hoy es de huertabioma, igual que
-   «respaldos bioma-db» y quizás Cuentas.gs y Economia.gs). Transferir la
-   propiedad, no copiar: así no cambian ni el id ni la dirección del servidor.
-   Después, como dueño: autorizar el script, rehacer el activador diario a su
-   nombre (los avisos de falla le llegan a él) y Nueva versión. Comprobar que
-   la URL /exec siga igual y sincronice. Un día tranquilo, no jueves ni viernes.
-   Revisar con quién está compartida bioma-db: un editor ve todo igual.
+1. **Mudanza de bioma-db: HECHA el 21/12.** Es de Martín y está en Mi unidad →
+   **AMA — Datos** (antes «MonAgric — Datos»), con las demás planillas del
+   sistema. Copias nuevas en «respaldos bioma-db» al lado; las 30 viejas
+   quedaron en la carpeta de Bioma (de huertabioma). Activador de huertabioma
+   borrado; `instalarRespaldoDiario` y Nueva versión hechos por Martín
+   («Ejecutar como: Yo»). Probado: copia del 21/12 a su nombre e
+   `importarHoras` con las 3 h de Martín del 21/12 en `horas` y `cuentas`.
+   **Quedó pendiente:** (a) al salir de la carpeta de Bioma perdieron acceso
+   en Drive Luna, chacratika, huertabioma, Belu y otros (la app no se afecta:
+   sincroniza por el servidor; el botón ▦ sí les pide acceso). Hoy la ven
+   solo juademicheli (editor) y ce.gestioncreativa (lector). (b) No se sabe
+   de quién son los proyectos aparte de Cuentas.gs y Economia.gs: siguen
+   andando, pero si son de huertabioma dependen de que esa cuenta pueda leer
+   bioma-db… y ya no puede. Mirar con huertabioma en script.google.com.
 2. **Códigos por persona**, como Producción y Cocina Viva (`acceso.js`):
    invitación → credencial (huella SHA-256), baja de a uno, pantalla Equipo.
    Permisos: Administración (todo), Comercialización (productos, ventas,
