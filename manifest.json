@@ -4,8 +4,8 @@
   "description": "Gestión económica de emprendimientos agroecológicos: ventas, egresos, deudas y balance por temporada",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#FBF6F7",
-  "theme_color": "#A33A55",
+  "background_color": "#FFF9EC",
+  "theme_color": "#E8B04A",
   "orientation": "portrait",
   "icons": [
     {

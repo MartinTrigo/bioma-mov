@@ -8,6 +8,30 @@ y **qué depende de qué**.
 
 # Lo próximo · al 20/12/2026 (tarde)
 
+## Economía como Producción (21/12) — plan acordado, en ese orden
+
+Pedido de Martín: que AMA Economía sea una app independiente pero del
+ecosistema AMA, y que funcione como AMA Producción.
+
+1. **Mudar bioma-db a la cuenta de Martín** (hoy es de huertabioma, igual que
+   «respaldos bioma-db» y quizás Cuentas.gs y Economia.gs). Transferir la
+   propiedad, no copiar: así no cambian ni el id ni la dirección del servidor.
+   Después, como dueño: autorizar el script, rehacer el activador diario a su
+   nombre (los avisos de falla le llegan a él) y Nueva versión. Comprobar que
+   la URL /exec siga igual y sincronice. Un día tranquilo, no jueves ni viernes.
+   Revisar con quién está compartida bioma-db: un editor ve todo igual.
+2. **Códigos por persona**, como Producción y Cocina Viva (`acceso.js`):
+   invitación → credencial (huella SHA-256), baja de a uno, pantalla Equipo.
+   Permisos: Administración (todo), Comercialización (productos, ventas,
+   oferta, stock y proyección; sin egresos, sueldos, pagos, deudas ni
+   resumen) y quizás Solo mirar. **El servidor recorta lo que viaja**, no la
+   pantalla. Modo transición: lo viejo (solo la URL) sigue andando hasta que
+   Martín, Luna y Jota activen; después se apaga. Hoy un GET a la URL
+   devuelve la planilla entera sin pedir nada.
+3. **Colores: HECHO el 21/12 (bioma-v57)**, paleta **Trigo**, elegida por
+   Martín entre Miel, Dorado y Trigo. Egresos en terracota; Contabilidad en
+   ámbar.
+
 ## Mejoras del 20/12 — necesitan la Nueva versión del script (API 15, esquema v17)
 
 **Todo esto y lo de abajo (Oferta, botón de la planilla) sale con una sola

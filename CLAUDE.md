@@ -117,7 +117,9 @@ publica. Al cambiar archivos hay que subir `CACHE` en `sw.js` (`bioma-vN`).
 ## Estilo (10/10)
 
 Letra **Figtree** (en `fuentes/`, licencia OFL; la misma que AMA Producción)
-y paleta **vino**, con modo claro y oscuro. El oscuro sigue al teléfono salvo
+y paleta **Trigo** (21/12; antes vino): encabezado amarillo trigo con letra
+oscura (`--cab`, `--cab-tx`; sus botones, `--cab-boton`) y la marca en ámbar,
+con modo claro y oscuro. El oscuro sigue al teléfono salvo
 que se elija en **Ajustes** (`bioma_tema` → `data-tema` en
 `<html>`, aplicado en el `<head>` antes de dibujar). **Arriba hay tres
 botones** (19/12, el primero desde el 20/12): ▦ la planilla (`#btnPlanilla`, abre
@@ -126,7 +128,7 @@ bioma-db; la dirección la manda el servidor al sincronizar y se guarda en
 porque la app no se sincroniza sola al abrirse) y la ruedita ⚙ (`#btnExport`,
 abre Ajustes: apariencia, sincronización y respaldo). **Debajo, un botón desplegable
 con las dos áreas de trabajo (19/12)**, cada una con su ícono y su color
-(`--area-conta` ocre, `--area-ventas` verde; la barra de abajo toma el del
+(`--area-conta` ámbar, el de la marca, y `--area-ventas` verde; la barra de abajo toma el del
 área elegida vía `data-area` en `<html>`): **Contabilidad** (Ingresos —la pestaña de ventas—, Egresos,
 Pagos, Deudas, Proyección, Resumen) **y Ventas** (Productos, Stock, Oferta).
 La barra de abajo muestra solo las pestañas del área elegida (`data-area` en
@@ -134,9 +136,10 @@ cada botón, `elegirArea` en `app.js`); cada área recuerda su última pestaña
 (`bioma-area-tab-…`) y el área queda guardada (`bioma-area`). Una pestaña
 nueva necesita su `data-area`. **Todo color va por las
 variables de `:root` en `styles.css`**, que se redefinen para el oscuro. La
-marca (`--marca*`, vino) no se mezcla con el código de los montos: `--pos`
-verde (ingresos, a favor, pagado), `--tierra` ocre (egresos), `--neg` vino
-oscuro con su "−" (negativos, deudas). Letra sobre un fondo de color:
+marca (`--marca*`, ámbar) no se mezcla con el código de los montos: `--pos`
+verde (ingresos, a favor, pagado), `--tierra` terracota (egresos; era ocre y
+con la marca ámbar se confundía), `--neg` rojo con su "−" (negativos,
+deudas). Sobre el trigo la letra blanca no se lee: va oscura. Letra sobre un fondo de color:
 `--sobre-color` (blanca en claro, oscura en oscuro).
 
 ## Reglas duras (romperlas ya causó problemas reales)

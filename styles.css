@@ -1,9 +1,11 @@
-/* ===== AMA Economía · paleta vino (10/10) =====
-   La marca es vino; los montos tienen su propio código, que no se mezcla con
-   la marca: positivo en verde, egresos en ocre, negativo en vino oscuro con
-   su signo "−". Modo claro y oscuro: el oscuro sigue al teléfono salvo que
-   se elija a mano (botón ◐ arriba → data-tema en <html>). Todo color va por
-   estas variables: uno escrito a mano no cambia con el modo.
+/* ===== AMA Economía · paleta Trigo (21/12; antes vino) =====
+   Encabezado amarillo trigo con letra oscura y la marca en ámbar (botones, lo
+   activo). Los montos tienen su propio código, que no se mezcla con la
+   marca: positivo en verde, egresos en terracota (antes ocre: con la marca
+   ámbar se confundían), negativo en rojo con su signo "−". Modo claro y
+   oscuro: el oscuro sigue al teléfono salvo que se elija a mano (botón ◐
+   arriba → data-tema en <html>). Todo color va por estas variables: uno
+   escrito a mano no cambia con el modo.
 
    Figtree, la misma letra que AMA Producción, dentro de la app (fuentes/)
    para que se vea igual en todos los teléfonos y ande sin señal. OFL. */
@@ -16,50 +18,55 @@
 
 :root {
   color-scheme: light;
-  --marca: #A33A55;         /* botones, bordes de tablas, barras, lo activo */
-  --marca-oscuro: #6E1A30;  /* títulos, pestaña activa, totales */
-  --marca-suave: #F7E6EA;
+  --marca: #A35F0C;         /* botones, bordes de tablas, barras, lo activo */
+  --marca-oscuro: #6B3D05;  /* títulos, pestaña activa, totales */
+  --marca-suave: #FCF0D6;
   --sobre-color: #FFFFFF;   /* letra sobre cualquier fondo de color */
-  --cab: #A33A55;           /* encabezado */
-  --cab-tx: #FFFFFF;
+  --cab: #E8B04A;           /* encabezado: amarillo trigo */
+  --cab-tx: #3A2405;        /* sobre el trigo, letra oscura: la blanca no se lee */
+  --cab-boton: rgba(58, 36, 5, 0.10);         /* los botones del encabezado */
+  --cab-boton-activo: rgba(58, 36, 5, 0.22);
+  --logo-fondo: #FFF9EC;
   --pos: #3F7A33;           /* ingresos, a favor, pagado */
   --pos-claro: #B5D19C;
-  --neg: #8A2440;           /* negativos y deudas */
-  --neg-suave: #F7E3E8;
-  --tierra: #9A6B2E;        /* egresos y avisos */
-  --tierra-claro: #E3C79F;
-  --tierra-suave: #F8EEDF;
+  --neg: #A32D2D;           /* negativos y deudas */
+  --neg-suave: #FBEAEA;
+  --tierra: #B5532A;        /* egresos: terracota */
+  --tierra-claro: #EDB9A0;
+  --tierra-suave: #FBEDE6;
   --aviso-bg: #F7E9C9; --aviso-tx: #6E5018; --aviso-borde: #E0CB9A;
-  --crema: #FBF6F7;         /* fondo de la página */
+  --crema: #FFF9EC;         /* fondo de la página */
   --blanco: #FFFFFF;        /* tarjetas y campos */
-  --tinta: #2E1A20;
-  --gris: #7D6A70;
-  --gris-claro: #A08C93;   /* íconos discretos (✕ de borrar): 3:1 como mínimo */
-  --linea: #EFE3E6;
-  --sombra: 0 1px 4px rgba(46, 26, 32, 0.10);
+  --tinta: #2E2210;
+  --gris: #7A6A55;
+  --gris-claro: #9C8A70;   /* íconos discretos (✕ de borrar): 3:1 como mínimo */
+  --linea: #F0E4CC;
+  --sombra: 0 1px 4px rgba(46, 34, 16, 0.10);
   --radio: 14px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
-    --marca: #E68AA2; --marca-oscuro: #F2B8C6; --marca-suave: #331C25; --sobre-color: #2A0E17;
-    --cab: #24141A; --cab-tx: #F2B8C6;
-    --pos: #A9CF86; --pos-claro: #4E6B3C; --neg: #F08FA6; --neg-suave: #3A1A23;
-    --tierra: #E0B377; --tierra-claro: #6B4E28; --tierra-suave: #2E2216;
+    --marca: #F0B04A; --marca-oscuro: #F7CF8A; --marca-suave: #33250F; --sobre-color: #2A1A05;
+    --cab: #3A2A0C; --cab-tx: #F5C96A; --cab-boton: rgba(255, 255, 255, 0.10);
+    --cab-boton-activo: rgba(255, 255, 255, 0.24); --logo-fondo: #FFF9EC;
+    --pos: #A9CF86; --pos-claro: #4E6B3C; --neg: #F09595; --neg-suave: #3A1A1A;
+    --tierra: #F0997B; --tierra-claro: #6B3A26; --tierra-suave: #2E1C14;
     --aviso-bg: #3A2C12; --aviso-tx: #F0C27A; --aviso-borde: #5A4520;
-    --crema: #160D10; --blanco: #1F1217; --tinta: #F3E7EA; --gris: #B39BA2; --gris-claro: #8A747B;
-    --linea: #36202A; --sombra: 0 1px 4px rgba(0, 0, 0, 0.4);
+    --crema: #15100A; --blanco: #1F170D; --tinta: #F5EBDD; --gris: #B8A68C; --gris-claro: #8C7B63;
+    --linea: #3A2C18; --sombra: 0 1px 4px rgba(0, 0, 0, 0.4);
   }
 }
 :root[data-tema="oscuro"] {
   color-scheme: dark;
-  --marca: #E68AA2; --marca-oscuro: #F2B8C6; --marca-suave: #331C25; --sobre-color: #2A0E17;
-  --cab: #24141A; --cab-tx: #F2B8C6;
-  --pos: #A9CF86; --pos-claro: #4E6B3C; --neg: #F08FA6; --neg-suave: #3A1A23;
-  --tierra: #E0B377; --tierra-claro: #6B4E28; --tierra-suave: #2E2216;
+  --marca: #F0B04A; --marca-oscuro: #F7CF8A; --marca-suave: #33250F; --sobre-color: #2A1A05;
+  --cab: #3A2A0C; --cab-tx: #F5C96A; --cab-boton: rgba(255, 255, 255, 0.10);
+  --cab-boton-activo: rgba(255, 255, 255, 0.24); --logo-fondo: #FFF9EC;
+  --pos: #A9CF86; --pos-claro: #4E6B3C; --neg: #F09595; --neg-suave: #3A1A1A;
+  --tierra: #F0997B; --tierra-claro: #6B3A26; --tierra-suave: #2E1C14;
   --aviso-bg: #3A2C12; --aviso-tx: #F0C27A; --aviso-borde: #5A4520;
-  --crema: #160D10; --blanco: #1F1217; --tinta: #F3E7EA; --gris: #B39BA2; --gris-claro: #8A747B;
-  --linea: #36202A; --sombra: 0 1px 4px rgba(0, 0, 0, 0.4);
+  --crema: #15100A; --blanco: #1F170D; --tinta: #F5EBDD; --gris: #B8A68C; --gris-claro: #8C7B63;
+  --linea: #3A2C18; --sombra: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -89,8 +96,8 @@ body {
   z-index: 10;
 }
 /* El logo tiene sus colores (brote verde, barras ocres): va sobre un cuadro
-   claro, como el ícono de AMA Producción, y no se pierde en el vino. */
-.logo { width: 46px; height: 46px; padding: 4px; border-radius: 12px; background: #FBF6F7; }
+   claro, como el ícono de AMA Producción, y no se pierde en el trigo. */
+.logo { width: 46px; height: 46px; padding: 4px; border-radius: 12px; background: var(--logo-fondo); }
 .brand h1 {
   font-size: 1.5rem;
   color: var(--cab-tx);
@@ -113,7 +120,7 @@ body {
 .topbar-actions { margin-left: auto; display: flex; gap: 8px; }
 .icon-btn {
   /* Como los de AMA Producción: cuadrado relleno, sin borde. */
-  background: rgba(255,255,255,.15);
+  background: var(--cab-boton);
   border: none;
   color: var(--cab-tx);
   border-radius: 10px;
@@ -133,7 +140,7 @@ a.icon-btn svg { width: 22px; height: 22px; }
   .icon-btn { width: 36px; height: 36px; font-size: 1.25rem; }
   a.icon-btn svg { width: 20px; height: 20px; }
 }
-.icon-btn:active { background: rgba(255,255,255,.30); color: var(--cab-tx); }
+.icon-btn:active { background: var(--cab-boton-activo); color: var(--cab-tx); }
 
 /* ===== Aviso de sincronización sin configurar ===== */
 .aviso {
@@ -821,9 +828,9 @@ input:focus, select:focus { border-color: var(--marca); }
 .of-resumen tfoot td { border-top: 2px solid var(--linea); }
 
 /* Áreas de trabajo (19/12): un botón desplegable en el encabezado, con el
-   color de cada área (ocre Contabilidad, verde Ventas). La barra de abajo
-   toma el mismo color. */
-:root { --area-conta: var(--tierra); --area-ventas: var(--pos); --area: var(--area-conta); }
+   color de cada área (ámbar Contabilidad desde el 21/12, verde Ventas). La
+   barra de abajo toma el mismo color. */
+:root { --area-conta: var(--marca); --area-ventas: var(--pos); --area: var(--area-conta); }
 :root[data-area="ventas"] { --area: var(--area-ventas); }
 .areas { flex-basis: 100%; position: relative; padding: 8px 0 10px; }
 .area-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--area); color: var(--sobre-color);

@@ -74,7 +74,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') abrirMenuAre
    dispositivo (bioma_tema) y la lee también index.html antes de dibujar. */
 const TEMAS = ['', 'claro', 'oscuro'];
 const NOMBRE_TEMA = { '': 'como el teléfono', claro: 'clara', oscuro: 'oscura' };
-const COLOR_BARRA = { claro: '#A33A55', oscuro: '#24141A' };
+const COLOR_BARRA = { claro: '#E8B04A', oscuro: '#3A2A0C' };
 function aplicarTema(tema) {
   const html = document.documentElement;
   if (tema === 'claro' || tema === 'oscuro') html.dataset.tema = tema;
