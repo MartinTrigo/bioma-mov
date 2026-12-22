@@ -164,7 +164,7 @@ async function cargar(ruta) {
 
     // 2) El código actual.
     await cargar('Code.gs');
-    igual('el servidor dice API 18', API, 18);
+    igual('el servidor dice API 19', API, 19);
     const ahora = {};
     for (const [n, fn] of Object.entries(ESCENARIOS)) {
       const { r: resp, escrituras } = fn();
@@ -876,6 +876,21 @@ async function cargar(ruta) {
       const s = { horasAnteriores: [1], firmas: {}, sinCambios: [] };
       recortarSalida_(s, { movimientos: [], deudas: [], ventas: [] }, [], [], []);
       cierto('horas anteriores: Comercialización no las recibe', !('horasAnteriores' in s), '');
+    }
+
+    {
+      /* 22/12, API 19: las temporadas cerradas. */
+      nuevaPlanilla(planillaBase());
+      igual('temporadas: sin la hoja, una lista vacía', sincronizarCon(pedido()).r.temporadas, []);
+      nuevaPlanilla(Object.assign(planillaBase(), { temporadas: [['temporada', 'tipo', 'persona', 'concepto', 'monto', 'nota'],
+        ['2025-26', 'Resultado', '', 'Gastos', -500, 'x'], ['2025-26', 'deuda', 'Ana', '', '1.250,00', ''],
+        ['2025-26', 'deuda', '', '', 5, ''], ['nada', 'deuda', 'Ana', '', 5, ''], ['2025-26', 'otro', 'Ana', '', 5, '']] }));
+      igual('temporadas: lee, y saltea lo que no se entiende', sincronizarCon(pedido()).r.temporadas, [
+        { temporada: '2025-26', tipo: 'resultado', persona: '', concepto: 'Gastos', monto: -500, nota: 'x' },
+        { temporada: '2025-26', tipo: 'deuda', persona: 'Ana', concepto: '', monto: 1250, nota: '' }]);
+      const s = { temporadas: [1], firmas: {}, sinCambios: [] };
+      recortarSalida_(s, { movimientos: [], deudas: [], ventas: [] }, [], [], []);
+      cierto('temporadas: Comercialización no las recibe', !('temporadas' in s), '');
     }
 
     if (!antes) cierto('(no está _Code.antes.gs: no se comparó con el código anterior)', true, '');

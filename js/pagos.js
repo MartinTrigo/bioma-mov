@@ -74,6 +74,7 @@ function renderPagos() {
   if (!caja) return;
   // Si se está escribiendo un pago, una sincronización que termina no lo borra.
   if (caja.contains(document.activeElement) && document.activeElement.form) return;
+  renderReparto();
 
   const cuentas = cuentasTrabajadores();
   if (!cuentas.length) {
@@ -212,7 +213,7 @@ function engancharPagos(abierta) {
     li.addEventListener('keydown', e => { if (e.key === 'Enter') abrir(); });
   });
   const volver = $('#pagos-contenido .volver-cuentas');
-  if (volver) volver.addEventListener('click', () => { cuentaAbierta = ''; renderPagos(); });
+  if (volver) volver.addEventListener('click', () => { cuentaAbierta = ''; reparto.pagando = ''; renderPagos(); });
   $$('#pagos-contenido [data-borrar-pago]').forEach(b => b.addEventListener('click', () => {
     borrarMovimiento(b.dataset.borrarPago, 'egreso');
     renderPagos();
@@ -233,6 +234,7 @@ function engancharPagos(abierta) {
       medio: f.medio.value, periodo: f.periodo.value, mod: Date.now()
     });
     save();
+    if (reparto.pagando === abierta.k) repartoEntregado(abierta.k, monto);
     // Sale del formulario: si no, renderPagos cree que se sigue escribiendo.
     if (document.activeElement) document.activeElement.blur();
     renderLista('egreso');

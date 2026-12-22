@@ -41,7 +41,7 @@
     </button>
     <div id="area-menu" class="area-menu" hidden>
       <button type="button" data-area="contabilidad" class="area-op conta"><svg class="area-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="5.5" width="8" height="4" rx="1" fill="currentColor"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="12" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/><circle cx="9" cy="17" r="1.2" fill="currentColor"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/><circle cx="15" cy="17" r="1.2" fill="currentColor"/></svg>
-        <span><b>Contabilidad</b><small>Ingresos · Egresos · Pagos · Deudas · Proyección · Resumen</small></span></button>
+        <span><b>Contabilidad</b><small>Ingresos · Egresos · Pagos · Deudas · Proyección · Resumen · Temporadas</small></span></button>
       <button type="button" data-area="ventas" class="area-op ventas"><svg class="area-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 9.5 11 3.5M16.5 9.5 13 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M2.5 9.5h19l-2.2 10a2 2 0 0 1-2 1.5H6.7a2 2 0 0 1-2-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 13v4.5M12 13v4.5M15 13v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span><b>Ventas</b><small>Productos · Stock · Oferta</small></span></button>
     </div>
@@ -229,6 +229,8 @@
        Los pagos se guardan como egresos de sueldos: Egresos los sigue
        cargando igual. -->
   <section id="tab-pagos" class="tab">
+    <!-- Cuánto le toca a cada uno de una cifra (22/12): js/reparto.js -->
+    <div class="card hidden" id="card-reparto"></div>
     <div class="card">
       <div class="resumen-selector"><h2>Pagos a trabajadores</h2></div>
       <div id="pagos-contenido"></div>
@@ -294,6 +296,11 @@
       </div>
       <div id="proyeccion-contenido"></div>
     </div>
+  </section>
+
+  <!-- ============ TAB: TEMPORADAS (22/12) ============ -->
+  <section id="tab-temporadas" class="tab">
+    <div id="temporadas-contenido"></div>
   </section>
 
   <!-- ============ TAB: RESUMEN ============ -->
@@ -382,6 +389,7 @@
   <button data-tab="deuda" data-area="contabilidad"><span class="t-ico">✦</span>Deudas</button>
   <button data-tab="proyeccion" data-area="contabilidad"><span class="t-ico">↗</span>Proyección</button>
   <button data-tab="resumen" data-area="contabilidad"><span class="t-ico">≡</span>Resumen</button>
+  <button data-tab="temporadas" data-area="contabilidad"><span class="t-ico">◷</span>Temporadas</button>
   <button data-tab="producto" data-area="ventas"><span class="t-ico">☘</span>Productos</button>
   <button data-tab="semana" data-area="ventas"><span class="t-ico">▦</span>Stock</button>
   <button data-tab="oferta" data-area="ventas"><span class="t-ico">◫</span>Oferta</button>
@@ -531,6 +539,8 @@
 <script src="js/comanda.js"></script>
 <script src="js/pagos.js"></script>
 <script src="js/horas.js"></script>
+<script src="js/temporadas.js"></script>
+<script src="js/reparto.js"></script>
 <script src="js/acomodar.js"></script>
 <script src="js/respaldo.js"></script>
 <script src="js/equipo.js"></script>

@@ -29,7 +29,7 @@
 // Versión del protocolo. La app rechaza las respuestas que no la traigan:
 // así una implementación vieja que haya quedado publicada no puede
 // sobrescribir los datos del teléfono con un esquema que ya no existe.
-var API = 18; // 18: horas de temporadas anteriores (22/12) · 17: categorías propias (22/12) · 16: código por persona y permisos (21/12) · 15: marca o proveedor (20/12) · 14: oferta y productores (19/12)
+var API = 19; // 19: temporadas cerradas (22/12) · 18: horas de temporadas anteriores (22/12) · 17: categorías propias (22/12) · 16: código por persona y permisos (21/12) · 15: marca o proveedor (20/12) · 14: oferta y productores (19/12)
 var API_13_NOTA_ = 13; // 9: action 'proyeccion' · 10: presentación al público · 11: escribe por cambios
            // 12: no repite las listas que la app ya tiene (firmas) · 13: action 'semana'
 
@@ -146,6 +146,7 @@ function doGet() {
     estado.planilla = SpreadsheetApp.getActive().getUrl();
     estado.horas = resumirHoras_();
     estado.horasAnteriores = horasAnteriores_();
+    estado.temporadas = temporadas_();
     estado.trabajadores = trabajadores_();
     estado.horasAl = horasAl_();
     /* Diagnóstico: qué hojas hay, qué versión de esquema corrió y cuántas
@@ -302,6 +303,7 @@ function sincronizar_(entrada, acceso) {
     semanasDesde: semanasDesde_(),
     horas: resumirHoras_(),
     horasAnteriores: horasAnteriores_(),
+    temporadas: temporadas_(),
     trabajadores: trabajadores_(),
     horasAl: horasAl_(),
     conceptos: conceptos,
@@ -2482,6 +2484,29 @@ function horasAnteriores_() {
   }).filter(function (o) { return /^\d{4}-\d{2}$/.test(o.mes) && o.trabajador && o.horas > 0; });
 }
 
+/* Las temporadas cerradas (22/12, API 19): cómo le fue al establecimiento, qué
+   quedó sin cobrar y quién aportó qué. Hoja «temporadas», cargada a mano y
+   opcional: temporada (aaaa-aa), tipo, persona, concepto, monto, nota. El
+   script solo la lee; los tipos están explicados en js/temporadas.js. */
+var TIPOS_TEMPORADA_ = ['resultado', 'horas', 'deuda', 'plata', 'bienes', 'devuelto'];
+function temporadas_() {
+  var h = SpreadsheetApp.getActive().getSheetByName('temporadas');
+  if (!h || h.getLastRow() < 2) return [];
+  var v = h.getRange(1, 1, h.getLastRow(), Math.max(h.getLastColumn(), 5)).getValues();
+  var cab = v[0].map(function (c) { return String(c).trim().toLowerCase(); });
+  var i = {};
+  ['temporada', 'tipo', 'persona', 'concepto', 'monto', 'nota'].forEach(function (c) { i[c] = cab.indexOf(c); });
+  if (i.temporada < 0 || i.tipo < 0 || i.monto < 0) return [];
+  var texto = function (f, c) { return i[c] < 0 ? '' : String(f[i[c]] == null ? '' : f[i[c]]).trim(); };
+  return v.slice(1).map(function (f) {
+    return { temporada: texto(f, 'temporada'), tipo: texto(f, 'tipo').toLowerCase(), persona: texto(f, 'persona'),
+             concepto: texto(f, 'concepto'), monto: normMonto_(f[i.monto]), nota: texto(f, 'nota') };
+  }).filter(function (o) {
+    return /^\d{4}-\d{2}$/.test(o.temporada) && TIPOS_TEMPORADA_.indexOf(o.tipo) >= 0 && o.monto &&
+           (o.tipo === 'resultado' ? o.concepto : o.persona);
+  });
+}
+
 function escribirHoras_(filas) {
   var ss = SpreadsheetApp.getActive();
   var h = ss.getSheetByName('horas');
@@ -3540,7 +3565,7 @@ function recortarSalida_(salida, estado, movimientos, deudas, ventas) {
     delete salida.firmas[k];
     if (salida.sinCambios.indexOf(k) < 0) salida.sinCambios.push(k);
   });
-  ['planilla', 'ventasTotal', 'horas', 'horasAnteriores', 'trabajadores', 'horasAl', 'conceptos'].forEach(function (k) {
+  ['planilla', 'ventasTotal', 'horas', 'horasAnteriores', 'temporadas', 'trabajadores', 'horasAl', 'conceptos'].forEach(function (k) {
     delete salida[k];
   });
   if (salida.borrados) {

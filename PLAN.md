@@ -16,9 +16,11 @@ anterior, y que se sepa qué se debe y qué porcentaje aportó cada uno.
 1. **Planilla «Bioma · Temporadas, aportes y préstamos»** en AMA — Datos: HECHA
    el 22/12, copiada y ordenada desde los registros de Tica 2025-26. Tiene una
    hoja **Dudas**: se resuelven con Martín **antes de publicar nada en la app**.
-2. **Pestaña Temporadas** (Contabilidad): resultado de cada temporada, deuda de
+2. **Pestaña Temporadas: HECHA** (bioma-v65). **Pendiente de Martín:** pegar
+   `apps-script/Code.gs` en bioma-db → Nueva versión (API 19; incluye lo de las
+   API 18). Sin eso no se ven las temporadas cerradas. Resultado de cada temporada, deuda de
    horas que quedó, ranking de horas y de aportes con su %.
-3. **Repartir plata**, en Pagos: un casillero para la cifra y cuánto le toca a
+3. **Repartir un pago, en Pagos: HECHO.** Un casillero para la cifra y cuánto le toca a
    cada uno. Nunca más de lo que se le debe; lo que sobra va a los demás.
 4. **Que lo vean todos:** informe descargable o enlace. **No va a Cuentas de AMA
    Producción por ahora.**
@@ -40,9 +42,8 @@ Decisiones de Martín (22/12), no volver a discutirlas:
 
 ## Horas mes a mes y solapas al ancho (22/12, bioma-v63 y v64)
 
-Publicado; detalle en `CLAUDE.md`. **Pendiente de Martín:** pegar
-`apps-script/Code.gs` en bioma-db → Nueva versión (API 18, no cambia el
-esquema). Solo hace falta para comparar con la temporada pasada, que ya está
+Publicado; detalle en `CLAUDE.md`. La Nueva versión
+(API 19, ver arriba) solo hace falta para comparar con la temporada pasada, que ya está
 cargada en la hoja «horas anteriores»; lo demás anda sin eso.
 
 - **Al empezar la temporada 2027-28** (julio): antes de cambiar la planilla de

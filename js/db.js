@@ -77,6 +77,8 @@ function estadoInicial() {
     /* Horas de temporadas viejas, solo para comparar (22/12, API 18): sin
        plata, y nunca entran en las cuentas. Ver js/horas.js. */
     horasAnteriores: [],
+    /* Las temporadas cerradas (22/12, API 19), de solo lectura. js/temporadas.js. */
+    temporadas: [],
     /* El equipo, de Config de la planilla de horas: a quién se le puede
        pagar un sueldo. También solo de lectura. */
     trabajadores: [],
@@ -113,6 +115,7 @@ function normalizar(d) {
   d.productores = d.productores || [];
   d.horas = d.horas || [];
   d.horasAnteriores = d.horasAnteriores || [];
+  d.temporadas = d.temporadas || [];
   d.trabajadores = d.trabajadores || [];
   d.borrados = d.borrados || [];
   d.conceptos = d.conceptos || base.conceptos;

@@ -1,12 +1,12 @@
 /* Service worker: cachea la app para funcionar sin conexión.
    Solo intercepta GET del mismo origen: las peticiones de sincronización
    a script.google.com pasan directo a la red. */
-const CACHE = 'bioma-v64';
+const CACHE = 'bioma-v65';
 const ARCHIVOS = [
   './', './index.html', './styles.css', './logo.svg', './manifest.json', './fuentes/figtree.woff2',
   './js/util.js', './js/db.js', './js/acceso.js', './js/sincro.js', './js/movimientos.js',
   './js/deudas.js', './js/categorias.js', './js/productos.js', './js/ventas.js',
-  './js/ventas-importar.js', './js/resumen.js', './js/proyeccion.js', './js/semana.js', './js/puntos.js', './js/oferta.js', './js/archivos.js', './js/comanda.js', './js/pagos.js', './js/horas.js', './js/acomodar.js',
+  './js/ventas-importar.js', './js/resumen.js', './js/proyeccion.js', './js/semana.js', './js/puntos.js', './js/oferta.js', './js/archivos.js', './js/comanda.js', './js/pagos.js', './js/horas.js', './js/temporadas.js', './js/reparto.js', './js/acomodar.js',
   './js/respaldo.js', './js/equipo.js', './app.js'
 ];
 

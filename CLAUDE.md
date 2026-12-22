@@ -104,6 +104,8 @@ js/oferta.js        pestaña Oferta (19/12): repartir el stock de la semana
 js/pagos.js         pestaña Pagos: la cuenta de cada trabajador y registrar
                     sus pagos (se guardan como egresos de sueldos)
 js/horas.js         Resumen: falta pagar del mes y horas mes a mes (22/12)
+js/temporadas.js    pestaña Temporadas: cierres, deuda vieja, aportes (22/12)
+js/reparto.js       Pagos: «Repartir un pago» (22/12)
 js/acomodar.js      reparte las tarjetas de Resumen en columnas (22/12)
 js/respaldo.js      exportar / importar
 js/equipo.js        Ajustes → Acceso y la pantalla Equipo (21/12)
@@ -139,7 +141,7 @@ abre Ajustes: apariencia, sincronización y respaldo). **Debajo, un botón despl
 con las dos áreas de trabajo (19/12)**, cada una con su ícono y su color
 (`--area-conta` ámbar, el de la marca, y `--area-ventas` verde; la barra de abajo toma el del
 área elegida vía `data-area` en `<html>`): **Contabilidad** (Ingresos —la pestaña de ventas—, Egresos,
-Pagos, Deudas, Proyección, Resumen) **y Ventas** (Productos, Stock, Oferta).
+Pagos, Deudas, Proyección, Resumen, Temporadas) **y Ventas** (Productos, Stock, Oferta).
 La barra de abajo muestra solo las pestañas del área elegida (`data-area` en
 cada botón, `elegirArea` en `app.js`); cada área recuerda su última pestaña
 (`bioma-area-tab-…`) y el área queda guardada (`bioma-area`). Una pestaña
@@ -617,6 +619,27 @@ el mes, y cómo se mueven las horas en la temporada. Está en Resumen.
 - ⚠️ **Al abrir la planilla de registro de una temporada nueva**, `horas` se
   reescribe entera y la temporada que termina se pierde de bioma-db. **Antes,
   pasarla a «horas anteriores»** (mes, trabajador, área, actividad, sumada).
+
+## Temporadas y «Repartir un pago» (22/12, API 19)
+
+- **Temporadas** (`js/temporadas.js`): cómo fue cada temporada cerrada, qué
+  quedó sin cobrar, horas y aportes de cada uno, préstamos por devolver. Lo de
+  las cerradas sale de la hoja **«temporadas»** de bioma-db: temporada · tipo ·
+  persona · concepto · monto · nota (tipos: resultado, horas, deuda, plata,
+  bienes, devuelto). Se carga a mano; es el resumen de la planilla «Bioma ·
+  Temporadas, aportes y préstamos»: **si allá cambia un número, cambiarlo acá**.
+- **Los % de todas las temporadas son solo informativos.** Un pago se reparte
+  con las horas (o el capital) de **una** temporada. Decisión de Martín.
+- **Repartir un pago** (`js/reparto.js`, arriba en Pagos): se escribe la cifra y
+  dice cuánto le toca a cada uno. Nadie recibe más de lo que se le debe
+  (`repartirMonto` reparte el resto). No registra nada sola: lo de esta
+  temporada se paga en la cuenta de la persona, con el monto puesto.
+- **Lo que quedó de una temporada cerrada se paga con el concepto `horas
+  temporada anterior`**, nunca con `sueldos`: lo descontaría de las horas de
+  esta. La temporada va en `obs`, y de ahí se descuenta (`deudaDeTemporada`).
+- Los bienes que ya tenían los socios son aporte, no deuda. Los préstamos salen
+  de Deudas (concepto que empieza con «préstamo»).
+- No va a Cuentas de AMA Producción por ahora.
 
 ## Cada solapa a su ancho (22/12)
 

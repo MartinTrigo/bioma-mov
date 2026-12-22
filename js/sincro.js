@@ -201,6 +201,7 @@ async function sincronizar(silencioso) {
        app solo las muestra. Por eso se reemplazan enteras, sin fusionar. */
     if (Array.isArray(remoto.horas)) db.horas = remoto.horas;
     if (Array.isArray(remoto.horasAnteriores)) db.horasAnteriores = remoto.horasAnteriores;
+    if (Array.isArray(remoto.temporadas)) db.temporadas = remoto.temporadas;
     if (remoto.horasAl && remoto.horasAl.cuando) db.horasAl = remoto.horasAl;
     // El equipo de Config (para elegir a quién se le paga). Vacía no pisa:
     // un servidor viejo no la manda y uno nuevo sin importar todavía, tampoco.

@@ -1085,6 +1085,18 @@ input:focus, select:focus { border-color: var(--marca); }
 .cat-pasar { display: block; background: var(--marca-suave); border: 1px solid var(--marca);
   border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
 
+/* ===== Temporadas y Repartir un pago (22/12) ===== */
+.tp-nota { font-size: 0.78rem; color: var(--gris); line-height: 1.4; }
+#temporadas-contenido .hm-tabla-caja { margin-top: 4px; }
+#card-reparto { scroll-margin-top: 130px; }
+#card-reparto summary { cursor: pointer; }
+#card-reparto summary h2 { display: inline; font-size: 1.1rem; color: var(--marca-oscuro); }
+#card-reparto form { margin-top: 12px; }
+@media (max-width: 600px) { #card-reparto .row { display: block; } }
+.rep-pct { color: var(--marca-oscuro); font-size: 0.85rem; margin-left: 4px; }
+.rep-pagar { flex: none; font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--sobre-color); background: var(--marca);
+  border: 0; border-radius: 8px; padding: 8px 12px; margin-right: 8px; cursor: pointer; }
+
 /* ===== Cada solapa a su ancho (22/12) =====
    En el teléfono todo sigue en una columna. Desde 900 px cada pestaña reparte
    sus bloques en vez de dejar una tira angosta en el medio. El tope de ancho
@@ -1131,6 +1143,10 @@ input:focus, select:focus { border-color: var(--marca); }
   #tab-semana .prod-cab { column-span: all; }
   #tab-semana .prod-fila, #tab-semana .prod-editar { break-inside: avoid; }
   #tab-semana .prod-alta { max-width: 640px; }
+
+  #temporadas-contenido { columns: 2; column-gap: 14px; }
+  #temporadas-contenido > .card { break-inside: avoid; }
+  #card-reparto form { max-width: 640px; }
 
   .en-columnas { display: none; column-gap: 14px; grid-auto-rows: 1px; align-items: start; }
   .en-columnas.active { display: grid; }
