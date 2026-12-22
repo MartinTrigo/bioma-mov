@@ -43,6 +43,9 @@
   --linea: #F0E4CC;
   --sombra: 0 1px 4px rgba(46, 34, 16, 0.10);
   --radio: 14px;
+  /* Horas (22/12). s1 a s4: una por persona elegida, en ese orden; el orden
+     está probado para daltonismo, no reordenar. */
+  --horas: #8a7fb0; --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
@@ -54,7 +57,8 @@
     --tierra: #F0997B; --tierra-claro: #6B3A26; --tierra-suave: #2E1C14;
     --aviso-bg: #3A2C12; --aviso-tx: #F0C27A; --aviso-borde: #5A4520;
     --crema: #15100A; --blanco: #1F170D; --tinta: #F5EBDD; --gris: #B8A68C; --gris-claro: #8C7B63;
-    --linea: #3A2C18; --sombra: 0 1px 4px rgba(0, 0, 0, 0.4);
+    --linea: #3A2C18; --sombra: 0 1px 4px rgba(0, 0, 0, 0.4); --horas: #9a8fc4;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
   }
 }
 :root[data-tema="oscuro"] {
@@ -66,7 +70,8 @@
   --tierra: #F0997B; --tierra-claro: #6B3A26; --tierra-suave: #2E1C14;
   --aviso-bg: #3A2C12; --aviso-tx: #F0C27A; --aviso-borde: #5A4520;
   --crema: #15100A; --blanco: #1F170D; --tinta: #F5EBDD; --gris: #B8A68C; --gris-claro: #8C7B63;
-  --linea: #3A2C18; --sombra: 0 1px 4px rgba(0, 0, 0, 0.4);
+  --linea: #3A2C18; --sombra: 0 1px 4px rgba(0, 0, 0, 0.4); --horas: #9a8fc4;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -512,7 +517,7 @@ input:focus, select:focus { border-color: var(--marca); }
   border-bottom: 1px solid var(--linea); padding-bottom: 8px; margin-bottom: 10px;
 }
 .horas-total strong { color: var(--tinta); font-size: 0.95rem; }
-.dg-bar.horas { background: #8a7fb0; }
+.dg-bar.horas { background: var(--horas); }
 .horas-saldo {
   display: flex; justify-content: space-between; align-items: baseline;
   border-top: 1px solid var(--linea); margin-top: 10px; padding-top: 9px;
@@ -523,6 +528,85 @@ input:focus, select:focus { border-color: var(--marca); }
 #horas-vista { width: auto; margin: 0; padding: 6px 10px; font-size: 0.85rem; }
 #card-horas .resumen-selector { margin-bottom: 10px; }
 #card-horas h3 { margin: 0; }
+
+/* ===== Horas mes a mes (js/horas.js) ===== */
+#card-pagar-mes h3, #card-horas-mes h3 { margin: 0; }
+#hm-mes-pago { width: auto; margin: 0; padding: 6px 10px; font-size: 0.85rem; }
+.hm-numero { margin: 10px 0 2px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.hm-numero strong { font-size: 2.1rem; line-height: 1.1; color: var(--marca-oscuro); }
+.hm-numero span { font-size: 1.15rem; font-weight: 700; color: var(--tinta); }
+.hm-nota { font-size: 0.84rem; color: var(--gris); margin-bottom: 8px; line-height: 1.45; }
+.hm-nota b { color: var(--tinta); }
+.hm-falta { text-align: right; white-space: nowrap; line-height: 1.25; }
+.hm-falta b { display: block; }
+.hm-falta small { color: var(--gris); }
+.hm-falta.pagado { color: var(--pos); font-weight: 700; font-size: 0.82rem; }
+.hm-antes { margin: 10px 0; font-size: 0.84rem; }
+.hm-antes summary { cursor: pointer; padding: 6px 0; }
+.hm-antes p { color: var(--gris); line-height: 1.7; padding-left: 14px; }
+.hm-antes p b { color: var(--tinta); }
+.hm-regla { margin: 10px 0 0; }
+.hm-linea { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  width: 100%; margin-bottom: 12px; padding: 11px 12px; border: none; border-radius: 10px; cursor: pointer;
+  background: var(--marca-suave); color: var(--tinta); font: inherit; font-size: 0.86rem; text-align: left; }
+.hm-linea strong { color: var(--marca-oscuro); font-size: 1rem; }
+
+.hm-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+.hm-filtros select { margin: 0; padding: 7px 8px; font-size: 0.84rem; min-width: 0; }
+#hm-temporada { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .hm-filtros { grid-template-columns: repeat(3, 1fr); }
+  #hm-temporada { grid-column: auto; }
+}
+#card-horas-mes h4 { font-size: 0.86rem; margin: 14px 0 6px; }
+.hm-leyenda .m-total { width: 9px; height: 9px; border-radius: 2px; background: var(--horas); }
+.hm-leyenda .en-curso { opacity: 0.5; }
+.hm-leyenda .m-previa { width: 13px; height: 2px; background: var(--tinta); }
+
+.gh { max-width: 640px; margin: 0 auto; }
+.gh svg { display: block; width: 100%; height: auto; }
+.gh-regla { stroke: var(--linea); stroke-width: 1; }
+.gh-regla.cero { stroke: var(--gris-claro); }
+.gh-esc, .gh-pers { font-size: 9.5px; fill: var(--gris); }
+.gh-mes { font-size: 10.5px; fill: var(--gris); }
+.gh-mes.sel { fill: var(--tinta); font-weight: 700; }
+.gh-num { font-size: 10.5px; font-weight: 700; fill: var(--tinta); }
+.gh-num, .gh-nombre { paint-order: stroke; stroke: var(--blanco); stroke-width: 3px; stroke-linejoin: round; }
+.gh-nombre { font-size: 10.5px; fill: var(--tinta); }
+.gh-barra { fill: var(--horas); }
+.gh-barra.en-curso { opacity: 0.5; }
+.gh-linea { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.gh-punto { stroke: var(--blanco); stroke-width: 1.5; }
+.gh-linea.previa { stroke: var(--tinta); } .gh-punto.previa { fill: var(--tinta); }
+.gh-linea.s1 { stroke: var(--s1); } .gh-punto.s1 { fill: var(--s1); }
+.gh-linea.s2 { stroke: var(--s2); } .gh-punto.s2 { fill: var(--s2); }
+.gh-linea.s3 { stroke: var(--s3); } .gh-punto.s3 { fill: var(--s3); }
+.gh-linea.s4 { stroke: var(--s4); } .gh-punto.s4 { fill: var(--s4); }
+.gh-col { fill: var(--tinta); opacity: 0; cursor: pointer; }
+.gh-col.sel { opacity: 0.06; }
+.hm-lee { font-size: 0.82rem; line-height: 1.5; background: var(--crema); border-radius: 10px;
+  padding: 8px 10px; margin: 8px 0 0; min-height: 3.6em; }
+.hm-lee-mes::first-letter { text-transform: uppercase; }
+.hm-lee-mes { display: block; }
+
+.hm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.hm-chips button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.8rem; cursor: pointer;
+  padding: 6px 11px; border-radius: 999px; border: 1px solid var(--linea); background: transparent; color: var(--gris); }
+.hm-chips button[aria-pressed="true"] { color: var(--tinta); font-weight: 700; border-color: var(--gris-claro); }
+.hm-chips i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--gris-claro); }
+.hm-chips .s1 i { background: var(--s1); border-color: var(--s1); }
+.hm-chips .s2 i { background: var(--s2); border-color: var(--s2); }
+.hm-chips .s3 i { background: var(--s3); border-color: var(--s3); }
+.hm-chips .s4 i { background: var(--s4); border-color: var(--s4); }
+
+.hm-tabla-caja { overflow-x: auto; margin: 14px 0 6px; }
+.hm-tabla { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.hm-tabla th, .hm-tabla td { padding: 6px 6px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--linea); }
+.hm-tabla thead th { color: var(--gris); font-size: 0.72rem; }
+.hm-tabla th:first-child { text-align: left; position: sticky; left: 0; background: var(--blanco); font-weight: 600; }
+.hm-tabla td.tot { font-weight: 700; }
+.hm-tabla tfoot th, .hm-tabla tfoot td { color: var(--gris); font-weight: 400; }
+.hm-tabla tfoot .suma th, .hm-tabla tfoot .suma td { color: var(--tinta); font-weight: 700; border-top: 2px solid var(--gris-claro); }
 
 /* ===== Tab bar inferior ===== */
 .tabbar {
@@ -894,7 +978,7 @@ input:focus, select:focus { border-color: var(--marca); }
    En el celular nada cambia. En una pantalla ancha esas tres pestañas dejan
    de estar en una columna de 640 px: la tabla de productos va en dos
    columnas (verduras y frutas | el resto) y el stock, un grupo al lado del
-   otro. El resto de las pestañas sigue angosto: son formularios. */
+   otro. Las demás pestañas (22/12), más abajo: «Cada solapa a su ancho». */
 .prod-columnas { display: grid; gap: 4px 24px; }
 .sem-grupos { display: grid; gap: 0 18px; align-items: start; }
 .prod-marca { color: var(--marca); }
@@ -904,7 +988,7 @@ input:focus, select:focus { border-color: var(--marca); }
   .sem-grupos > .proy-scroll + .proy-scroll thead { display: none; }
 }
 @media (min-width: 900px) {
-  main:has(#tab-producto.active), main:has(#tab-semana.active), main:has(#tab-oferta.active) {
+  main:has(#tab-producto.active), main:has(#tab-semana.active) {
     max-width: 1500px;
   }
   .sem-grupos { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
@@ -987,3 +1071,59 @@ input:focus, select:focus { border-color: var(--marca); }
 .cat-botones .btn-chico:disabled { opacity: .35; cursor: default; }
 .cat-pasar { display: block; background: var(--marca-suave); border: 1px solid var(--marca);
   border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+
+/* ===== Cada solapa a su ancho (22/12) =====
+   En el teléfono todo sigue en una columna. Desde 900 px cada pestaña reparte
+   sus bloques en vez de dejar una tira angosta en el medio. El tope de ancho
+   es a propósito: un renglón de 1900 px no se puede seguir con la vista. */
+.of-para { font-size: .8rem; font-weight: 700; color: var(--gris); margin: 10px 0 4px; }
+.of-tabla { table-layout: fixed; }
+.of-tabla .c-cant { width: 6.6em; }
+.of-tabla .c-plata { width: 6em; }
+
+@media (min-width: 900px) {
+  main { max-width: 1180px; padding: 18px; }
+  main:has(#tab-oferta.active) { max-width: 1280px; }
+
+  /* El formulario a la izquierda, lo cargado a la derecha. La última fila se
+     lleva lo que sobra: si no, un formulario alto separaría la lista. */
+  #tab-venta.active, #tab-egreso.active, #tab-deuda.active {
+    display: grid; grid-template-columns: minmax(360px, 5fr) minmax(0, 7fr); column-gap: 18px; align-items: start;
+  }
+  #tab-egreso.active { grid-template-rows: auto 1fr; }
+  #tab-venta.active, #tab-deuda.active { grid-template-rows: auto auto 1fr; }
+  #tab-venta > *, #tab-egreso > *, #tab-deuda > * { grid-column: 2; min-width: 0; }
+  #tab-venta > .form, #tab-egreso > .form, #tab-deuda > .form { grid-column: 1; grid-row: 1 / -1; }
+
+  #tab-pagos .kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .cuentas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+  .cuentas-lista li { margin: 0; }
+  .cuenta-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+
+  #proyeccion-contenido:has(.proy-tabla) {
+    display: grid; grid-template-columns: 330px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 28px; align-items: start;
+  }
+  #proyeccion-contenido > * { grid-column: 1; }
+  #proyeccion-contenido > .proy-scroll { grid-column: 2; grid-row: 1 / -1; }
+
+  #tab-semana .row, #tab-oferta .row, #tab-proyeccion .row { max-width: 640px; }
+  #tab-oferta .of-puntos { flex-wrap: wrap; }
+  #oferta-contenido > .btn { max-width: 420px; }
+  .of-tandas { columns: 2; column-gap: 28px; }
+  .of-tandas.una { columns: 1; max-width: 640px; }
+  .of-tandas .of-tabla { break-inside: avoid; }
+
+  /* Lo de cada productor, en columnas; el formulario de carga, angosto. */
+  #tab-semana .prod-bloque { columns: 340px; column-gap: 24px; }
+  #tab-semana .prod-cab { column-span: all; }
+  #tab-semana .prod-fila, #tab-semana .prod-editar { break-inside: avoid; }
+  #tab-semana .prod-alta { max-width: 640px; }
+
+  .en-columnas { display: none; column-gap: 14px; grid-auto-rows: 1px; align-items: start; }
+  .en-columnas.active { display: grid; }
+  .en-columnas > .card { margin-bottom: 0; min-width: 0; }
+}
+@media (min-width: 1280px) { .of-tandas { columns: 3; } }
+@media (min-width: 1500px) {
+  main:has(#tab-resumen.active) { max-width: 1680px; }
+}

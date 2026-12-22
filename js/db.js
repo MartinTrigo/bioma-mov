@@ -74,6 +74,9 @@ function estadoInicial() {
     /* Horas de trabajo, traídas de la planilla de registro. Son solo de
        lectura: se corrigen en su planilla de origen, no acá. */
     horas: [],
+    /* Horas de temporadas viejas, solo para comparar (22/12, API 18): sin
+       plata, y nunca entran en las cuentas. Ver js/horas.js. */
+    horasAnteriores: [],
     /* El equipo, de Config de la planilla de horas: a quién se le puede
        pagar un sueldo. También solo de lectura. */
     trabajadores: [],
@@ -109,6 +112,7 @@ function normalizar(d) {
   d.oferta = d.oferta || [];
   d.productores = d.productores || [];
   d.horas = d.horas || [];
+  d.horasAnteriores = d.horasAnteriores || [];
   d.trabajadores = d.trabajadores || [];
   d.borrados = d.borrados || [];
   d.conceptos = d.conceptos || base.conceptos;

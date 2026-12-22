@@ -29,7 +29,7 @@
 // Versión del protocolo. La app rechaza las respuestas que no la traigan:
 // así una implementación vieja que haya quedado publicada no puede
 // sobrescribir los datos del teléfono con un esquema que ya no existe.
-var API = 17; // 17: categorías propias (22/12) · 16: código por persona y permisos (21/12) · 15: marca o proveedor (20/12) · 14: oferta y productores (19/12)
+var API = 18; // 18: horas de temporadas anteriores (22/12) · 17: categorías propias (22/12) · 16: código por persona y permisos (21/12) · 15: marca o proveedor (20/12) · 14: oferta y productores (19/12)
 var API_13_NOTA_ = 13; // 9: action 'proyeccion' · 10: presentación al público · 11: escribe por cambios
            // 12: no repite las listas que la app ya tiene (firmas) · 13: action 'semana'
 
@@ -145,6 +145,7 @@ function doGet() {
     estado.api = API;
     estado.planilla = SpreadsheetApp.getActive().getUrl();
     estado.horas = resumirHoras_();
+    estado.horasAnteriores = horasAnteriores_();
     estado.trabajadores = trabajadores_();
     estado.horasAl = horasAl_();
     /* Diagnóstico: qué hojas hay, qué versión de esquema corrió y cuántas
@@ -300,6 +301,7 @@ function sincronizar_(entrada, acceso) {
     ventasTotal: ventas.length,
     semanasDesde: semanasDesde_(),
     horas: resumirHoras_(),
+    horasAnteriores: horasAnteriores_(),
     trabajadores: trabajadores_(),
     horasAl: horasAl_(),
     conceptos: conceptos,
@@ -2459,6 +2461,27 @@ function resumirHoras_() {
   return Object.keys(acum).map(function (k) { return acum[k]; });
 }
 
+/* Las horas de temporadas viejas (22/12, API 18), para comparar en Resumen.
+   Hoja «horas anteriores», cargada a mano y opcional: mes (aaaa-mm),
+   trabajador, horas y, si se sabe, área y actividad. Va aparte de «horas» a
+   propósito: aquella se reescribe entera en cada importación, y de ella sale
+   lo que se le debe a cada uno. Estas no llevan plata. */
+function horasAnteriores_() {
+  var h = SpreadsheetApp.getActive().getSheetByName('horas anteriores');
+  if (!h || h.getLastRow() < 2) return [];
+  var v = h.getRange(1, 1, h.getLastRow(), Math.max(h.getLastColumn(), 3)).getValues();
+  var cab = v[0].map(function (c) { return String(c).trim().toLowerCase(); });
+  var iMes = cab.indexOf('mes'), iQuien = cab.indexOf('trabajador'), iHoras = cab.indexOf('horas'),
+      iArea = cab.indexOf('área'), iAct = cab.indexOf('actividad');
+  if (iMes < 0 || iQuien < 0 || iHoras < 0) return [];
+  return v.slice(1).map(function (f) {
+    return { mes: mesTexto_(f[iMes]), trabajador: String(f[iQuien] || '').trim(),
+             area: iArea < 0 ? '' : String(f[iArea] || '').trim(),
+             actividad: iAct < 0 ? '' : String(f[iAct] || '').trim(),
+             horas: normMonto_(f[iHoras]) };
+  }).filter(function (o) { return /^\d{4}-\d{2}$/.test(o.mes) && o.trabajador && o.horas > 0; });
+}
+
 function escribirHoras_(filas) {
   var ss = SpreadsheetApp.getActive();
   var h = ss.getSheetByName('horas');
@@ -3517,7 +3540,7 @@ function recortarSalida_(salida, estado, movimientos, deudas, ventas) {
     delete salida.firmas[k];
     if (salida.sinCambios.indexOf(k) < 0) salida.sinCambios.push(k);
   });
-  ['planilla', 'ventasTotal', 'horas', 'trabajadores', 'horasAl', 'conceptos'].forEach(function (k) {
+  ['planilla', 'ventasTotal', 'horas', 'horasAnteriores', 'trabajadores', 'horasAl', 'conceptos'].forEach(function (k) {
     delete salida[k];
   });
   if (salida.borrados) {

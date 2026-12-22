@@ -8,13 +8,21 @@ y **qué depende de qué**.
 
 # Lo próximo · al 20/12/2026 (tarde)
 
-## Categorías de productos propias (22/12, bioma-v62) — falta la Nueva versión
+## Horas mes a mes y solapas al ancho (22/12, bioma-v63)
 
-Hoja `categorias` y editor en Ajustes (detalle en `CLAUDE.md`). **Pendiente de
-Martín:** pegar `apps-script/Code.gs` en bioma-db → Nueva versión (API 17,
-esquema v18: crea la hoja, no toca los productos). Hasta entonces el editor
-dice que falta y todo sigue como antes. Conviene implementar también el
-`Code.gs` de AMA Producción **antes de renombrar** una categoría.
+Publicado; detalle en `CLAUDE.md`. **Pendiente de Martín:** pegar
+`apps-script/Code.gs` en bioma-db → Nueva versión (API 18, no cambia el
+esquema). Solo hace falta para comparar con la temporada pasada, que ya está
+cargada en la hoja «horas anteriores»; lo demás anda sin eso.
+
+- **Al empezar la temporada 2027-28** (julio): antes de cambiar la planilla de
+  registro de horas, pasar la 2026-27 a «horas anteriores».
+
+## Categorías de productos propias (22/12, bioma-v62) — HECHO
+
+Hoja `categorias` y editor en Ajustes; Martín ya hizo la Nueva versión en
+bioma-db. Implementar también el `Code.gs` de AMA Producción **antes de
+renombrar** una categoría.
 
 ## Oferta: puntos de venta, productores y descargas (22/12, bioma-v60) — HECHO
 

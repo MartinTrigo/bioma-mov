@@ -259,6 +259,8 @@ function quedaTexto(e, q) {
   return q < 0 ? `faltan ${cantTxt(e, -q)}` : `quedan ${cantTxt(e, q)}`;
 }
 
+const OF_TANDA = 4;   // productos por tabla, para repartir en columnas
+
 function puntoHTML(semana, punto, renglones) {
   const bolson = esBolson(punto);
   const n = bolsonesDe(semana, punto);
@@ -304,9 +306,16 @@ function puntoHTML(semana, punto, renglones) {
         <small class="of-plata">${pu && cant ? fmt(Math.round(pu * cant)) : ''}</small></td>
     </tr>`;
   };
-  const filas = secciones.filter(s => !abierta || s.id === abierta).map(s =>
-    `<tr class="of-grupo"><td colspan="3"><b>${esc(s.titulo)}</b> <small class="en-linea">${s.items.length}</small></td></tr>` +
-    s.items.map(e => filaHTML(e, s)).join('')).join('');
+  /* Una tabla por sección, y las largas partidas en tandas: así, con la
+     ventana ancha, van en columnas (.of-tandas) y el nombre no queda a un
+     metro del casillero. En el teléfono se ven como una sola. */
+  const tandas = secciones.filter(s => !abierta || s.id === abierta).flatMap(s => {
+    const partes = Math.max(1, Math.ceil(s.items.length / OF_TANDA));
+    const de = Math.ceil(s.items.length / partes);
+    return Array.from({ length: partes }, (_, i) => (i ? '' :
+      `<tr class="of-grupo"><td colspan="3"><b>${esc(s.titulo)}</b> <small class="en-linea">${s.items.length}</small></td></tr>`) +
+      s.items.slice(i * de, (i + 1) * de).map(e => filaHTML(e, s)).join(''));
+  });
 
   const fuera = db.productos.filter(p => p.activo !== false && tipoDeCategoria(categoriaDe(p)) !== 'bolson' &&
     !visibles.some(e => clave(e.nombre) === clave(p.nombre)))
@@ -330,10 +339,9 @@ function puntoHTML(semana, punto, renglones) {
     <div id="of-resumen-punto" class="of-totales"></div>
     ${!propios.length && anterior ? `<button type="button" class="btn-mini" id="btnCopiarPunto">Usar lo de la semana del ${diaCorto(anterior)}</button>` : ''}
     ${solapas}
-    <div class="proy-scroll"><table class="proy-tabla of-tabla">
-      <thead><tr><th>Producto</th><th>${bolson ? 'En cada bolsón' : 'Para ' + esc(punto)}</th><th class="n"></th></tr></thead>
-      <tbody>${filas || '<tr><td colspan="3" class="empty">No hay stock para repartir.</td></tr>'}</tbody>
-    </table></div>
+    <p class="of-para">${bolson ? 'Cuánto va en cada bolsón' : 'Cuánto va para ' + esc(punto)}</p>
+    <div class="of-tandas${tandas.length > 1 ? '' : ' una'}">${(tandas.length ? tandas : ['<tr><td colspan="3" class="empty">No hay stock para repartir.</td></tr>'])
+      .map(t => `<table class="proy-tabla of-tabla"><colgroup><col><col class="c-cant"><col class="c-plata"></colgroup><tbody>${t}</tbody></table>`).join('')}</div>
     <div class="row of-agregar">
       <label>Sumar un producto que no está en el stock
         <select id="of-agregar"><option value="">Elegí…</option>${opcionesFuera}</select></label>

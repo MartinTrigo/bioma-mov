@@ -114,6 +114,7 @@ function listaHTML(cuentas) {
   const tot = cuentas.reduce((s, c) => ({ dev: s.dev + c.devengado, pag: s.pag + c.pagado }), { dev: 0, pag: 0 });
   const pct = tot.dev ? tot.pag / tot.dev * 100 : 0;
   return `
+    ${faltaPagarLineaHTML()}
     <div class="kpis">
       <div class="kpi kpi-out"><span class="kpi-label">Devengado</span><span class="kpi-val">${fmt(tot.dev)}</span></div>
       <div class="kpi kpi-in"><span class="kpi-label">Pagado</span><span class="kpi-val">${fmt(tot.pag)}</span></div>
@@ -155,9 +156,10 @@ function cuentaHTML(c) {
       <div class="kpi kpi-in"><span class="kpi-label">Pagado</span><span class="kpi-val">${fmt(c.pagado)}</span></div>
       <div class="kpi kpi-debt"><span class="kpi-label">Se le debe</span><span class="kpi-val ${c.saldo > 0 ? 'neg' : ''}">${fmt(c.saldo)}</span></div>
     </div>
-    <div class="barra-liq">${barraLiq(c.liquidado)}<span class="liq-texto">${c.liquidado.toFixed(1)}% pagado${
+    <div class="barra-liq cuenta-barra">${barraLiq(c.liquidado)}<span class="liq-texto">${c.liquidado.toFixed(1)}% pagado${
       c.tarifa && c.saldo > 0 ? ` · faltan ${horasTxt(c.saldo / c.tarifa)}` : ''}</span></div>
 
+    <div class="cuenta-dos"><div>
     ${c.conocido ? '' : `<p class="hint">Desde acá no se le registran pagos: si el nombre está
       mal escrito, cada pago nuevo agranda el error. Si es alguien nuevo, sumalo a Config
       de la planilla de horas y aparece en la lista al día siguiente.</p>`}
@@ -181,6 +183,7 @@ function cuentaHTML(c) {
       <p class="hint" style="margin-top:8px">Queda como egreso de sueldos, igual que si se cargara en Egresos.</p>
     </form>`}
 
+    </div><div>
     <h3>Pagos <small class="hint">${c.pagos.length}</small></h3>
     ${c.pagos.length ? `<ul class="mov-list">${c.pagos.map(p => `<li>
         <div class="mov-info">
@@ -198,7 +201,8 @@ function cuentaHTML(c) {
         <div class="mov-info"><div class="mov-concepto">${nombreMes(m)}</div>
           <div class="mov-detalle">${horasTxt(c.meses[m].horas)}</div></div>
         <span class="mov-monto">${fmt(c.meses[m].devengado)}</span>
-      </li>`).join('')}</ul>` : '<p class="empty">Sin horas registradas.</p>'}`;
+      </li>`).join('')}</ul>` : '<p class="empty">Sin horas registradas.</p>'}
+    </div></div>`;
 }
 
 function engancharPagos(abierta) {

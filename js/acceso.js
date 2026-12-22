@@ -146,6 +146,7 @@ function vaciarLoAjeno() {
   db.deudas = [];
   db.ventas = [];
   db.horas = [];
+  db.horasAnteriores = [];
   db.trabajadores = [];
   db.horasAl = null;
 }

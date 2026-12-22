@@ -109,6 +109,7 @@ function renderResumen() {
   renderDesglose('#desglose-egresos', egresos, totOut, true);
   renderVentas(periodo);
   renderHoras(periodo);
+  if (typeof renderHorasMes === 'function') renderHorasMes();
 }
 
 /* Lo que no cabe en un indicador pero se pregunta siempre: cuantos meses

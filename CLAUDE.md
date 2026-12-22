@@ -103,6 +103,8 @@ js/oferta.js        pestaña Oferta (19/12): repartir el stock de la semana
                     entre el bolsón y los puntos de venta
 js/pagos.js         pestaña Pagos: la cuenta de cada trabajador y registrar
                     sus pagos (se guardan como egresos de sueldos)
+js/horas.js         Resumen: falta pagar del mes y horas mes a mes (22/12)
+js/acomodar.js      reparte las tarjetas de Resumen en columnas (22/12)
 js/respaldo.js      exportar / importar
 js/equipo.js        Ajustes → Acceso y la pantalla Equipo (21/12)
 app.js              arranque y pestañas (se carga ÚLTIMO)
@@ -278,9 +280,9 @@ No volver a discutirlas salvo que el usuario las reabra (detalle en `PLAN.md`):
   Se muestra en chico debajo del nombre en todas las vistas. Solo se edita
   contra un script ≥ 15 (`API_PROVEEDOR`), como `publico`.
 - **En la computadora** la tabla va en dos columnas: verduras y frutas a la
-  izquierda, el resto a la derecha (`partirCategorias`). Productos, Stock y
-  Oferta ensanchan `main` hasta 1500 px (`main:has(#tab-….active)`); las
-  demás pestañas siguen en 640.
+  izquierda, el resto a la derecha (`partirCategorias`). Productos y Stock
+  ensanchan `main` hasta 1500 px (`main:has(#tab-….active)`); las demás, ver
+  «Cada solapa a su ancho».
 
 ## Productos: presentación al público
 
@@ -592,6 +594,35 @@ los bolsones abiertos en componentes, y la planificación semanal (Fase 4.7).
   un nombre sin horas («Lucas» por «Luqui») queda en su propia cuenta,
   marcado «⚠ sin horas». Lo que sigue está en `PLAN.md`, "Pagos a
   trabajadores".
+
+## Horas mes a mes y «Falta pagar» (22/12, `js/horas.js`)
+
+Pedido de Martín: saber de un vistazo cuántas horas hay que pagar al empezar
+el mes, y cómo se mueven las horas en la temporada. Está en Resumen.
+
+- **Falta pagar de…** abre en el mes anterior. **Cada pago cubre primero las
+  horas más viejas de esa persona** (`faltaPagar`): los pagos no dicen qué mes
+  cubren. Lo de meses anteriores va aparte. Control: el mes en curso más lo
+  anterior tiene que dar el saldo de Pagos.
+- **Horas mes a mes**: total por mes, hasta 4 personas en curvas (en un
+  gráfico aparte, con su escala), tabla, filtro por área y actividad.
+- **Temporadas pasadas**: hoja opcional **«horas anteriores»** de bioma-db (mes
+  como TEXTO, trabajador, horas, [área], [actividad]), API 18. Solo sirve para
+  comparar: **no entra en ninguna cuenta de plata**. Tiene cargada la 2025-26,
+  sin área ni actividad, así que con un filtro puesto no se compara.
+- ⚠️ **Al abrir la planilla de registro de una temporada nueva**, `horas` se
+  reescribe entera y la temporada que termina se pierde de bioma-db. **Antes,
+  pasarla a «horas anteriores»** (mes, trabajador, área, actividad, sumada).
+
+## Cada solapa a su ancho (22/12)
+
+En el teléfono, una columna. Desde 900 px, formulario a la izquierda y lista a
+la derecha (Ingresos, Egresos, Deudas); cuentas en grilla (Pagos); números al
+lado de la tabla (Proyección); Resumen en 2 o 3 columnas (`js/acomodar.js`).
+**Los topes de ancho son a propósito**: un renglón de 1900 px no se puede
+seguir con la vista. Oferta parte cada sección en tandas (`OF_TANDA`) para ir
+en 2 o 3 columnas. Una solapa nueva tiene que decidir su acomodo en
+`styles.css`, sección «Cada solapa a su ancho».
 
 ## Cuentas de los trabajadores
 

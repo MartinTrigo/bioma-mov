@@ -164,7 +164,7 @@ async function cargar(ruta) {
 
     // 2) El código actual.
     await cargar('Code.gs');
-    igual('el servidor dice API 17', API, 17);
+    igual('el servidor dice API 18', API, 18);
     const ahora = {};
     for (const [n, fn] of Object.entries(ESCENARIOS)) {
       const { r: resp, escrituras } = fn();
@@ -858,6 +858,24 @@ async function cargar(ruta) {
       cierto('categorías: Comercialización no las cambia',
         /Solo Administración/.test(post({ action: 'categorias', credencial: credJ, antes: [], lista: [] }).error), '');
       igual('categorías: …pero las recibe', sincronizarCon(pedido({ credencial: credJ })).r.categorias.length, 5);
+    }
+
+    {
+      /* 22/12, API 18: las horas de temporadas viejas, solo para comparar. */
+      Object.keys(PROPS).forEach((k) => { delete PROPS[k]; });
+      PROPS.esquema = 'v18';
+      nuevaPlanilla(planillaBase());
+      igual('horas anteriores: sin la hoja, una lista vacía', sincronizarCon(pedido()).r.horasAnteriores, []);
+      nuevaPlanilla(Object.assign(planillaBase(), { 'horas anteriores': [['mes', 'trabajador', 'horas'],
+        ['2025-07', 'Tomi', 6], [new Date(2025, 7, 1), 'Tomi', '27,5'], ['2025-09', '', 5], ['nada', 'Tomi', 5], ['2025-10', 'Naza', '']] }));
+      const r = sincronizarCon(pedido()).r;
+      igual('horas anteriores: lee texto y fecha, y saltea lo incompleto', r.horasAnteriores, [
+        { mes: '2025-07', trabajador: 'Tomi', area: '', actividad: '', horas: 6 },
+        { mes: '2025-08', trabajador: 'Tomi', area: '', actividad: '', horas: 27.5 }]);
+      igual('horas anteriores: no entran en las horas que se pagan', r.horas, []);
+      const s = { horasAnteriores: [1], firmas: {}, sinCambios: [] };
+      recortarSalida_(s, { movimientos: [], deudas: [], ventas: [] }, [], [], []);
+      cierto('horas anteriores: Comercialización no las recibe', !('horasAnteriores' in s), '');
     }
 
     if (!antes) cierto('(no está _Code.antes.gs: no se comparó con el código anterior)', true, '');
