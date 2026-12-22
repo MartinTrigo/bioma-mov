@@ -35,8 +35,8 @@ Decisiones de Martín (22/12), no volver a discutirlas:
 - Lo que un socio puso y ya se le devolvió se muestra como devuelto.
 - Bioma 2025-26 es otra contabilidad y está saldada.
 - Los gastos de esta temporada se financiaron con **préstamos que hay que
-  devolver**. Entraron en Ingresos como «Prestamos» pero **no están en Deudas**,
-  así que la app dice que no debemos nada: cargarlos cuando Martín confirme.
+  devolver**. Desde el 22/12 están también en Deudas (se cargaron en bioma-db);
+  lo que falta confirmar con Luna está en la hoja Dudas.
 
 ## Horas mes a mes y solapas al ancho (22/12, bioma-v63 y v64)
 
