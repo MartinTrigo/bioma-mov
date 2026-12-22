@@ -799,6 +799,11 @@ input:focus, select:focus { border-color: var(--marca); }
   padding: 7px 10px; border-top: 1px solid var(--linea); }
 .prod-fila small { display: block; color: var(--gris); }
 .icon-x { background: none; border: none; color: var(--gris-claro); font-size: 1rem; cursor: pointer; padding: 4px 6px; }
+.prod-botones { flex: none; white-space: nowrap; }
+.prod-botones .icon-x { min-width: 36px; min-height: 36px; }
+.prod-editar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-items: end; padding: 8px 10px 12px; }
+.prod-editar label { font-size: .8rem; color: var(--gris); }
+.prod-editar input { width: 100%; min-width: 0; }
 .prod-alta { margin-top: 10px; }
 .prod-alta summary { cursor: pointer; color: var(--marca); font-weight: 600; padding: 6px 0; }
 #btnCopiarProductores { margin: 6px 0; }

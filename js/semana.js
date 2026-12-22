@@ -619,6 +619,19 @@ function cantidadProductorTexto(x) {
   return `${c} ${plural(x.unidad || 'unidad', num(x.cantidad))}${num(x.peso) ? ` de ${pesoTexto(num(x.peso))}` : ''}`;
 }
 
+/* El precio Chacra de UNA unidad de lo que ofrece un productor: por kg, por
+   su peso, o el de la unidad si el catálogo lo vende igual. 0 si no hay
+   manera honesta de pasarlo. */
+function precioChacraPara(p, unidad, peso) {
+  if (!p) return 0;
+  const porKg = precioPorKg(p, 'chacra').valor || 0;
+  if (clave(unidad) === 'kg') return Math.round(porKg * 100) / 100;
+  if (peso > 0 && porKg) return Math.round(porKg * peso);
+  return clave(p.unidad) === clave(unidad) ? precioDe(p, 'chacra') : 0;
+}
+
+let productorEnEdicion = '';   // el id del renglón abierto para corregir
+
 function renderProductores() {
   const cont = $('#semana-productores');
   if (!cont) return;
@@ -640,10 +653,18 @@ function renderProductores() {
         <div class="prod-cab"><b>${esc(nombre)}</b></div>
         ${porProductor[nombre].map(x => `<div class="prod-fila">
           <span><b>${esc(x.producto)}</b> <small>${esc(cantidadProductorTexto(x))}${
-            num(x.precio) ? ` · le pagamos ${fmt(x.precio)}${clave(x.unidad) === 'kg' ? '/kg' : ' c/u'}` : ''}${
+            num(x.precio) ? ` · precio proveedor ${fmt(x.precio)}${clave(x.unidad) === 'kg' ? '/kg' : ' c/u'}` : ''}${
             x.obs ? ` · ${esc(x.obs)}` : ''}</small></span>
-          <button type="button" class="icon-x" data-borrar-prod="${esc(x.id)}" title="Quitar" aria-label="Quitar">✕</button>
-        </div>`).join('')}
+          <span class="prod-botones">
+            <button type="button" class="icon-x" data-editar-prod="${esc(x.id)}" title="Corregir cantidad o precio" aria-label="Corregir ${esc(x.producto)}">✎</button>
+            <button type="button" class="icon-x" data-borrar-prod="${esc(x.id)}" title="Quitar" aria-label="Quitar ${esc(x.producto)}">✕</button>
+          </span>
+        </div>${x.id === productorEnEdicion ? `<form class="prod-editar" id="prod-editar">
+          <label>Cantidad (${esc(plural(x.unidad || 'unidad', 2))}) <input id="prod-ed-cantidad" inputmode="decimal" autocomplete="off" value="${String(num(x.cantidad)).replace('.', ',')}"></label>
+          <label>Precio proveedor / ${esc(x.unidad || 'unidad')} <input id="prod-ed-precio" inputmode="decimal" autocomplete="off" placeholder="$" value="${textoPrecio(num(x.precio))}"></label>
+          <button type="submit" class="btn-mini">Guardar</button>
+          <button type="button" class="btn-chico" id="prod-ed-cancelar">Cancelar</button>
+        </form>` : ''}`).join('')}
       </div>`).join('') || '<p class="empty">Todavía no cargaste nada de otros productores esta semana.</p>'}
     ${!lista.length && anterior ? `<button type="button" class="btn-mini" id="btnCopiarProductores">
       Copiar lo de la semana del ${diaCorto(anterior)}</button>` : ''}
@@ -659,8 +680,9 @@ function renderProductores() {
       </div>
       <div class="row">
         <label>Kg por unidad <small>(si se sabe)</small> <input id="prod-peso" inputmode="decimal" autocomplete="off"></label>
-        <label>Le pagamos ($ por unidad) <input id="prod-precio" inputmode="decimal" autocomplete="off"></label>
+        <label><span id="prod-precio-t">Precio proveedor / kg</span> <input id="prod-precio" inputmode="decimal" autocomplete="off" placeholder="$"></label>
       </div>
+      <p class="hint" id="prod-precio-de"></p>
       <label>Nota <input id="prod-obs" autocomplete="off" placeholder="hasta el miércoles, variedad…"></label>
       <button type="button" class="btn" id="btnAgregarProductor">Agregar</button>
       <datalist id="dl-productores">${nombres.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
@@ -668,6 +690,27 @@ function renderProductores() {
         .map(p => `<option value="${esc(p.nombre)}">`).join('')}</datalist>
     </details>`;
 
+  // Corregir la cantidad o el precio de algo ya cargado (22/12).
+  cont.querySelectorAll('[data-editar-prod]').forEach(b => b.addEventListener('click', () => {
+    productorEnEdicion = productorEnEdicion === b.dataset.editarProd ? '' : b.dataset.editarProd;
+    renderProductores();
+    if ($('#prod-ed-cantidad')) $('#prod-ed-cantidad').select();
+  }));
+  if ($('#prod-editar')) {
+    $('#prod-ed-cancelar').addEventListener('click', () => { productorEnEdicion = ''; renderProductores(); });
+    $('#prod-editar').addEventListener('submit', e => {
+      e.preventDefault();
+      // Se busca de nuevo: una sincronización pudo reemplazar la lista mientras se escribía.
+      const x = db.productores.find(y => y.id === productorEnEdicion);
+      const cantidad = num($('#prod-ed-cantidad').value);
+      if (!(cantidad > 0)) { toast('Falta la cantidad (para sacarlo, usá la ✕)'); return; }
+      productorEnEdicion = '';
+      if (!x) { toast('Ese renglón ya no está'); renderProductores(); return; }
+      Object.assign(x, { cantidad, precio: leerPrecio($('#prod-ed-precio').value) || '', mod: Date.now() });
+      guardarProductores();
+      toast('Corregido ✓');
+    });
+  }
   cont.querySelectorAll('[data-borrar-prod]').forEach(b => b.addEventListener('click', () => {
     const i = db.productores.findIndex(x => x.id === b.dataset.borrarProd);
     if (i < 0) return;
@@ -682,6 +725,26 @@ function renderProductores() {
     guardarProductores();
     toast('Copiado: corregí las cantidades de esta semana');
   });
+  /* El precio viene puesto con el de la lista Chacra (22/12, pedido de Martín)
+     y sigue al producto, la unidad y el peso hasta que se lo corrige a mano.
+     Borrarlo vuelve al de la lista. */
+  let corregido = false;
+  const ponerPrecio = () => {
+    const unidad = $('#prod-unidad').value;
+    $('#prod-precio-t').textContent = `Precio proveedor / ${unidad}`;
+    const nombre = $('#prod-producto').value.trim();
+    const p = nombre ? productoParaCultivo(nombre) : null;
+    const lista = precioChacraPara(p, unidad, num($('#prod-peso').value));
+    if (!corregido) $('#prod-precio').value = textoPrecio(lista);
+    $('#prod-precio-de').textContent = !nombre ? ''
+      : !p ? 'No está en Productos: poné el precio a mano.'
+      : lista ? `Lista Chacra de ${p.nombre}: ${fmt(lista)} / ${unidad}.${corregido ? ' Corregido a mano.' : ' Si es otro, corregilo.'}`
+      : num(p.chacra) ? `${p.nombre} no se puede pasar a ${unidad}: poné los kg por unidad o el precio a mano.`
+      : `${p.nombre} no tiene precio Chacra cargado: poné el precio a mano.`;
+  };
+  ['#prod-producto', '#prod-peso', '#prod-unidad'].forEach(s => $(s).addEventListener('input', ponerPrecio));
+  $('#prod-precio').addEventListener('input', () => { corregido = true; });
+  $('#prod-precio').addEventListener('change', () => { corregido = !!$('#prod-precio').value.trim(); ponerPrecio(); });
   $('#btnAgregarProductor').addEventListener('click', () => {
     const productor = $('#prod-productor').value.trim();
     const producto = $('#prod-producto').value.trim();
@@ -690,7 +753,7 @@ function renderProductores() {
     if (!(cantidad > 0)) { toast('Falta la cantidad'); return; }
     db.productores.push({ id: uid(), semana, productor, producto, cantidad,
       unidad: $('#prod-unidad').value, peso: num($('#prod-peso').value) || '',
-      precio: num($('#prod-precio').value) || '', obs: $('#prod-obs').value.trim(), mod: Date.now() });
+      precio: leerPrecio($('#prod-precio').value) || '', obs: $('#prod-obs').value.trim(), mod: Date.now() });
     guardarProductores();
     // Queda abierto y con el productor puesto: suele cargar varios seguidos.
     setTimeout(() => {

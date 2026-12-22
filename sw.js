@@ -1,7 +1,7 @@
 /* Service worker: cachea la app para funcionar sin conexión.
    Solo intercepta GET del mismo origen: las peticiones de sincronización
    a script.google.com pasan directo a la red. */
-const CACHE = 'bioma-v60';
+const CACHE = 'bioma-v61';
 const ARCHIVOS = [
   './', './index.html', './styles.css', './logo.svg', './manifest.json', './fuentes/figtree.woff2',
   './js/util.js', './js/db.js', './js/acceso.js', './js/sincro.js', './js/movimientos.js',

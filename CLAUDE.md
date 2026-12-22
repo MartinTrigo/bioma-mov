@@ -422,7 +422,9 @@ contenido bolsones» de Jota. **El objetivo es que no sobre nada.**
   sincroniza 4 s después del último cambio (`sincronizarPronto`).
 - **Otros productores** (Stock, abajo): los cargamos nosotros (decisión de
   Martín del 19/12), en `db.productores` → hoja **«productores»**: productor,
-  producto, cantidad, unidad, kg por unidad, lo que les pagamos. «Copiar lo
+  producto, cantidad, unidad, kg por unidad, precio proveedor (viene puesto el
+  de la lista Chacra, `precioChacraPara`, y se corrige en el momento
+  o después, con ✎: cantidad y precio). «Copiar lo
   de la semana anterior» si la semana está vacía.
 - Las dos hojas: semana como **texto** (formato puesto antes de escribir) y
   solo las últimas 8 semanas viajan a la app (`VENTANA_SEMANAS`,
