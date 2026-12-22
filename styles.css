@@ -543,9 +543,22 @@ input:focus, select:focus { border-color: var(--marca); }
 .hm-falta.pagado { color: var(--pos); font-weight: 700; font-size: 0.82rem; }
 .hm-antes { margin: 10px 0; font-size: 0.84rem; }
 .hm-antes summary { cursor: pointer; padding: 6px 0; }
-.hm-antes p { color: var(--gris); line-height: 1.7; padding-left: 14px; }
-.hm-antes p b { color: var(--tinta); }
 .hm-regla { margin: 10px 0 0; }
+/* Contar o no a alguien (22/12). */
+.hm-tilde { display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0; }
+.hm-tilde input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--marca); cursor: pointer; }
+.hm-gente li { padding: 0; gap: 0; }
+.hm-gente .hm-tilde { flex: 1; min-width: 0; padding: 10px 4px 10px 12px; }
+.hm-ir { flex: none; align-self: stretch; width: 40px; font: inherit; font-size: 1.3rem; color: var(--marca); background: none; border: 0; cursor: pointer; }
+.hm-tabla .hm-tilde { gap: 7px; }
+.hm-tabla .hm-tilde input { width: 15px; height: 15px; }
+.hm-antes-fila .hm-tilde { gap: 8px; padding: 7px 4px; color: var(--gris); }
+.hm-antes-fila b { color: var(--tinta); }
+.hm-gente .fuera .hm-tilde > :not(input), .hm-antes-fila.fuera .hm-tilde > :not(input), .hm-tabla .fuera td, .hm-tabla .fuera span { opacity: 0.45; }
+.hm-fuera { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.82rem; color: var(--gris); margin: 4px 0 10px; }
+.hm-fuera span { flex: 1 1 200px; }
+.hm-fuera.con { background: var(--marca-suave); color: var(--tinta); border-radius: 10px; padding: 8px 10px; }
+.hm-fuera button { font: inherit; font-weight: 700; color: var(--marca-oscuro); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: underline; }
 .hm-linea { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;
   width: 100%; margin-bottom: 12px; padding: 11px 12px; border: none; border-radius: 10px; cursor: pointer;
   background: var(--marca-suave); color: var(--tinta); font: inherit; font-size: 0.86rem; text-align: left; }

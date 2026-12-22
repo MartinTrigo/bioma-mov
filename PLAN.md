@@ -8,7 +8,7 @@ y **qué depende de qué**.
 
 # Lo próximo · al 20/12/2026 (tarde)
 
-## Horas mes a mes y solapas al ancho (22/12, bioma-v63)
+## Horas mes a mes y solapas al ancho (22/12, bioma-v63 y v64)
 
 Publicado; detalle en `CLAUDE.md`. **Pendiente de Martín:** pegar
 `apps-script/Code.gs` en bioma-db → Nueva versión (API 18, no cambia el

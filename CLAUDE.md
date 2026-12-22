@@ -606,6 +606,10 @@ el mes, y cómo se mueven las horas en la temporada. Está en Resumen.
   anterior tiene que dar el saldo de Pagos.
 - **Horas mes a mes**: total por mes, hasta 4 personas en curvas (en un
   gráfico aparte, con su escala), tabla, filtro por área y actividad.
+- **No contar a alguien** (tocando su nombre, `sinContar`): para ver cuánto da
+  «sin los socios». Sigue en la lista, apagado, sin sumar. Vale para las dos
+  tarjetas, dice a quién no se cuenta y **no se guarda a propósito**: al
+  reabrir la app cuentan todos. Pagos y los saldos no lo miran nunca.
 - **Temporadas pasadas**: hoja opcional **«horas anteriores»** de bioma-db (mes
   como TEXTO, trabajador, horas, [área], [actividad]), API 18. Solo sirve para
   comparar: **no entra en ninguna cuenta de plata**. Tiene cargada la 2025-26,

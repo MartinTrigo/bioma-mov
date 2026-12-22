@@ -20,6 +20,25 @@ const MAX_CURVAS = 4;   // más curvas juntas no se distinguen, ni por color
 // así sacar a uno no le cambia el color a los demás.
 const horasVer = { temporada: '', area: '', actividad: '', gente: null, mes: '', mesPago: '' };
 
+/* A quién no contar, para probar números («¿cuánto da sin los socios?»).
+   Sigue en la lista, apagado, sin sumar en los totales. Vale para las dos
+   tarjetas y NO se guarda: al volver a abrir la app cuentan todos, para que
+   nadie pague mirando un total recortado. No cambia nada en Pagos ni en la
+   planilla. */
+const sinContar = new Set();
+const tildeHTML = (k, nombre, resto = '') => `<label class="hm-tilde"><input type="checkbox" data-hm-cuenta="${esc(k)}" ${
+  sinContar.has(k) ? '' : 'checked'} aria-label="Contar a ${esc(nombre)}">${resto}</label>`;
+const enLista = xs => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : xs.join(''));
+// A quién no se está contando, siempre a la vista, y cómo deshacerlo.
+function sinContarHTML(gente, detalle) {
+  const f = gente.filter(p => p.fuera);
+  return `<div class="hm-fuera${f.length ? ' con' : ''}"><span>${f.length
+    ? `<b>Sin contar a ${esc(enLista(f.map(p => p.nombre)))}</b>${detalle ? ` · ${detalle}` : ''}`
+    : 'Tocá un nombre para no contarlo en los totales.'}</span>
+    ${f.length ? '<button type="button" data-hm-todos>Contar a todos</button>' : ''}
+    ${f.length < gente.length ? '<button type="button" data-hm-ninguno>No contar a nadie</button>' : ''}</div>`;
+}
+
 function mesAnterior(ym) {
   const [a, m] = ym.split('-').map(Number);
   return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`;
@@ -46,15 +65,16 @@ const mesCorto = ym => nombreMes(ym).slice(0, 3);
 
    Las horas que faltan salen de la tarifa DE ESE MES (con un aumento en la
    temporada, un promedio general daría otra cantidad). */
-function faltaPagar(mes) {
+function faltaPagar(mes, fuera = new Set()) {
   const r = { mes, gente: [], horas: 0, plata: 0, trabajadas: 0, devengado: 0,
-              antesHoras: 0, antesPlata: 0, sinTarifa: [], sinCuenta: 0 };
+              antesHoras: 0, antesPlata: 0, sinTarifa: [], sinCuenta: 0,
+              fueraHoras: 0, fueraPlata: 0 };
   cuentasTrabajadores().forEach(c => {
     // Un pago a un nombre que no está en las horas ni en el equipo no
     // descuenta de nadie: hay que decirlo, porque infla lo que falta.
     if (!c.conocido) { r.sinCuenta += c.pagado; return; }
     let resto = c.pagado;
-    const p = { k: c.k, nombre: c.nombre, trabajadas: 0, devengado: 0, horas: 0, plata: 0,
+    const p = { k: c.k, nombre: c.nombre, fuera: fuera.has(c.k), trabajadas: 0, devengado: 0, horas: 0, plata: 0,
                 antesHoras: 0, antesPlata: 0 };
     Object.keys(c.meses).sort().forEach(ym => {
       const m = c.meses[ym];
@@ -65,13 +85,14 @@ function faltaPagar(mes) {
       const horas = m.devengado ? m.horas * plata / m.devengado : 0;
       if (ym === mes) {
         Object.assign(p, { trabajadas: m.horas, devengado: m.devengado, horas, plata });
-        if (m.horas && !m.devengado) r.sinTarifa.push(c.nombre);
+        if (m.horas && !m.devengado && !p.fuera) r.sinTarifa.push(c.nombre);
       } else if (ym < mes) {
         p.antesHoras += horas; p.antesPlata += plata;
       }
     });
     if (!p.trabajadas && !p.antesPlata) return;
     r.gente.push(p);
+    if (p.fuera) { r.fueraHoras += p.horas; r.fueraPlata += p.plata; return; }
     ['horas', 'plata', 'trabajadas', 'devengado', 'antesHoras', 'antesPlata'].forEach(k => { r[k] += p[k]; });
   });
   r.gente.sort((a, b) => b.plata - a.plata || b.trabajadas - a.trabajadas || a.nombre.localeCompare(b.nombre, 'es'));
@@ -84,30 +105,34 @@ const plata0 = n => fmt(Math.round(n));
 function faltaPagarHTML(r) {
   const nombre = nombreMes(r.mes);
   const delMes = r.gente.filter(p => p.trabajadas);
-  if (!delMes.length && !r.antesPlata) return `<p class="empty">No hay horas cargadas en ${esc(nombre)}.</p>`;
+  const cuentan = delMes.filter(p => !p.fuera).length;
+  if (!r.gente.length) return `<p class="empty">No hay horas cargadas en ${esc(nombre)}.</p>`;
   const enCurso = r.mes === hoy().slice(0, 7);
   const deAntes = r.gente.filter(p => p.antesPlata);
   return `
     <p class="hm-numero"><strong>${h1(r.horas)}</strong> <span>${plata0(r.plata)}</span></p>
-    <p class="hm-nota">${r.horas ? 'Es lo que falta pagar' : 'Está todo pagado'} de ${esc(nombre)}${enCurso ? ', hasta ahora' : ''}.
-      Se trabajaron <b>${h1(r.trabajadas)}</b> entre ${delMes.length} ${delMes.length === 1 ? 'persona' : 'personas'}
+    <p class="hm-nota">${r.horas ? 'Es lo que falta pagar' : cuentan || !delMes.length ? 'No falta pagar nada' : 'No se está contando a nadie'} de ${esc(nombre)}${enCurso ? ', hasta ahora' : ''}.
+      Se trabajaron <b>${h1(r.trabajadas)}</b> entre ${cuentan} ${cuentan === 1 ? 'persona' : 'personas'}
       (${plata0(r.devengado)})${r.trabajadas - r.horas > 0.05 ? ` y ya se pagaron ${h1(r.trabajadas - r.horas)}` : ''}.</p>
+    ${sinContarHTML(r.gente, r.fueraPlata ? `son ${h1(r.fueraHoras)}, ${plata0(r.fueraPlata)} menos` : '')}
     ${delMes.length ? `<ul class="mov-list hm-gente">${delMes.map(p => `
-      <li class="cuenta-fila" data-ir-cuenta="${esc(p.k)}" role="button" tabindex="0">
+      <li class="${p.fuera ? 'fuera' : ''}">${tildeHTML(p.k, p.nombre, `
         <div class="mov-info"><div class="mov-concepto">${esc(p.nombre)}</div>
           <div class="mov-detalle">trabajó ${h1(p.trabajadas)}${p.trabajadas - p.horas > 0.05 && p.plata
             ? ` · pagadas ${h1(p.trabajadas - p.horas)}` : ''}</div></div>
         ${p.plata ? `<span class="hm-falta"><b>${h1(p.horas)}</b><small>${plata0(p.plata)}</small></span>`
-          : p.devengado ? '<span class="hm-falta pagado">✓ pagado</span>' : '<span class="hm-falta">sin tarifa</span>'}
+          : p.devengado ? '<span class="hm-falta pagado">✓ pagado</span>' : '<span class="hm-falta">sin tarifa</span>'}`)}
+        <button type="button" class="hm-ir" data-ir-cuenta="${esc(p.k)}" title="Ver su cuenta y pagarle" aria-label="Ver la cuenta de ${esc(p.nombre)}">›</button>
       </li>`).join('')}</ul>` : ''}
-    ${r.antesPlata ? `<details class="hm-antes"><summary>Además, de meses anteriores: <b>${h1(r.antesHoras)}</b> · ${plata0(r.antesPlata)}</summary>
-      <p>${deAntes.sort((a, b) => b.antesPlata - a.antesPlata)
-        .map(p => `${esc(p.nombre)} <b>${h1(p.antesHoras)}</b> ${plata0(p.antesPlata)}`).join('<br>')}</p></details>` : ''}
+    ${deAntes.length ? `<details class="hm-antes"><summary>Además, de meses anteriores: <b>${h1(r.antesHoras)}</b> · ${plata0(r.antesPlata)}</summary>
+      ${deAntes.sort((a, b) => b.antesPlata - a.antesPlata)
+        .map(p => `<div class="hm-antes-fila${p.fuera ? ' fuera' : ''}">${tildeHTML(p.k, p.nombre,
+          `<span>${esc(p.nombre)}</span> <b>${h1(p.antesHoras)}</b> ${plata0(p.antesPlata)}`)}</div>`).join('')}</details>` : ''}
     ${r.sinTarifa.length ? `<p class="hint"><span class="alerta">⚠ Sin tarifa: ${r.sinTarifa.map(esc).join(', ')}.</span>
       Sus horas no suman en lo que hay que pagar.</p>` : ''}
     ${r.sinCuenta ? `<p class="hint"><span class="alerta">⚠ Hay ${plata0(r.sinCuenta)} en sueldos a un nombre que no está en el equipo.</span>
       No se descontaron de nadie: mirá Pagos.</p>` : ''}
-    <p class="hint hm-regla">Cada pago cubre primero las horas más viejas. Tocá a alguien para ver su cuenta y pagarle.</p>
+    <p class="hint hm-regla">Cada pago cubre primero las horas más viejas. Con la flecha › se abre su cuenta, para pagarle.</p>
     ${horasAlHTML()}`;
 }
 
@@ -132,7 +157,7 @@ function horasDeSiempre() {
 const temporadasConHoras = () =>
   [...new Set(horasDeSiempre().map(h => temporadaDe(h.mes)).concat(temporadaDe(hoy().slice(0, 7))))].sort().reverse();
 
-function horasPorMes(temporada, area, actividad) {
+function horasPorMes(temporada, area, actividad, fuera = new Set()) {
   const r = { meses: mesesDeTemporada(temporada).map(mes => ({ mes, horas: 0, personas: 0 })), gente: [], total: 0 };
   const idx = Object.fromEntries(r.meses.map((m, i) => [m.mes, i]));
   const gente = {};
@@ -142,18 +167,19 @@ function horasPorMes(temporada, area, actividad) {
     if (area && clave(h.area) !== clave(area)) return;
     if (actividad && clave(h.actividad) !== clave(actividad)) return;
     const k = clave(h.trabajador);
-    const p = gente[k] || (gente[k] = { k, nombre: h.trabajador, meses: Array(12).fill(0), total: 0 });
+    const p = gente[k] || (gente[k] = { k, nombre: h.trabajador, fuera: fuera.has(k), meses: Array(12).fill(0), total: 0 });
     p.meses[i] += num(h.horas); p.total += num(h.horas);
+    if (p.fuera) return;
     r.meses[i].horas += num(h.horas); r.total += num(h.horas);
   });
   r.gente = Object.values(gente).sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre, 'es'));
-  r.meses.forEach((m, i) => { m.personas = r.gente.filter(p => p.meses[i]).length; });
+  r.meses.forEach((m, i) => { m.personas = r.gente.filter(p => p.meses[i] && !p.fuera).length; });
   return r;
 }
 
 // Hasta qué mes hay algo para mostrar: en la temporada en curso, el de hoy.
 function ultimoMes(r) {
-  const con = r.meses.reduce((u, m, i) => (m.horas ? i : u), -1);
+  const con = r.meses.reduce((u, m, i) => (r.gente.some(p => p.meses[i]) ? i : u), -1);
   return Math.max(con, r.meses.findIndex(m => m.mes === hoy().slice(0, 7)));
 }
 
@@ -251,19 +277,20 @@ function lecturaDelMes(r, previa, elegidos, i) {
 
 function tablaMeses(r, previa) {
   const fin = ultimoMes(r);
-  const desde = Math.max(0, r.meses.findIndex(m => m.horas));
+  const desde = Math.max(0, r.meses.findIndex((m, i) => r.gente.some(p => p.meses[i])));
   const ms = r.meses.slice(desde, fin + 1);
   const n = v => (v ? v.toLocaleString('es-AR', { maximumFractionDigits: 1 }) : '·');
   const fila = (t, vals, total, clase) => `<tr${clase ? ` class="${clase}"` : ''}><th scope="row">${t}</th>${
     vals.map(v => `<td>${n(v)}</td>`).join('')}<td class="tot">${total === null ? '' : n(total)}</td></tr>`;
-  const activos = r.meses.filter(m => m.personas);
+  const cuentan = r.gente.filter(p => !p.fuera).length;
   const prev = previa ? previa.meses.slice(desde, fin + 1).map(m => m.horas) : [];
   return `<div class="hm-tabla-caja"><table class="hm-tabla">
     <thead><tr><th scope="col">horas</th>${ms.map(m => `<th scope="col">${mesCorto(m.mes)}${m.mes === hoy().slice(0, 7) ? '*' : ''}</th>`).join('')}<th scope="col">total</th></tr></thead>
-    <tbody>${r.gente.map(p => fila(esc(p.nombre), p.meses.slice(desde, fin + 1), p.total)).join('')}</tbody>
+    <tbody>${r.gente.map(p => fila(tildeHTML(p.k, p.nombre, `<span>${esc(p.nombre)}</span>`),
+      p.meses.slice(desde, fin + 1), p.total, p.fuera ? 'fuera' : '')).join('')}</tbody>
     <tfoot>${fila('Total', ms.map(m => m.horas), r.total, 'suma')}
       ${fila('Personas', ms.map(m => m.personas), null)}
-      ${fila('Promedio', ms.map(m => (m.personas ? m.horas / m.personas : 0)), activos.length && r.gente.length ? r.total / r.gente.length : null)}
+      ${fila('Promedio', ms.map(m => (m.personas ? m.horas / m.personas : 0)), cuentan ? r.total / cuentan : null)}
       ${previa ? fila('Temp. anterior', prev, prev.reduce((s, v) => s + v, 0), 'previa') : ''}</tfoot></table></div>
     <p class="hint">Promedio: horas por persona que trabajó ese mes.${ms.some(m => m.mes === hoy().slice(0, 7)) ? ' * Mes sin terminar.' : ''}${
       previa ? ' El total de la temporada anterior suma los mismos meses.' : ''}</p>`;
@@ -291,7 +318,7 @@ function renderHorasMes() {
   const mesesPago = [...new Set((db.horas || []).map(h => h.mes).concat(pasado))].sort().reverse();
   if (!mesesPago.includes(horasVer.mesPago)) horasVer.mesPago = pasado;
   opciones($('#hm-mes-pago'), mesesPago.map(m => [m, nombreMes(m)]), horasVer.mesPago);
-  $('#hm-pagar').innerHTML = faltaPagarHTML(faltaPagar(horasVer.mesPago));
+  $('#hm-pagar').innerHTML = faltaPagarHTML(faltaPagar(horasVer.mesPago, sinContar));
 
   // --- Filtros ---
   const temporadas = temporadasConHoras();
@@ -307,7 +334,7 @@ function renderHorasMes() {
   opciones($('#hm-area'), [['', 'Todas las áreas'], ...areas.map(a => [a, a])], horasVer.area);
   opciones($('#hm-actividad'), [['', 'Todas las actividades'], ...acts.map(a => [a, a])], horasVer.actividad);
 
-  const r = horasPorMes(horasVer.temporada, horasVer.area, horasVer.actividad);
+  const r = horasPorMes(horasVer.temporada, horasVer.area, horasVer.actividad, sinContar);
   /* La temporada anterior se compara con el mismo filtro. Si de aquella no
      se anotaba en qué se trabajaba, no se dibuja y se dice: una línea en
      cero parecería que no hubo trasplantes. */
@@ -315,7 +342,7 @@ function renderHorasMes() {
   const dePrev = horasDeSiempre().filter(h => temporadaDe(h.mes) === tPrev);
   const filtrando = horasVer.area || horasVer.actividad;
   const prevSinDetalle = filtrando && dePrev.length && !dePrev.some(h => (horasVer.actividad ? h.actividad : h.area));
-  const previa = dePrev.length && !prevSinDetalle ? horasPorMes(tPrev, horasVer.area, horasVer.actividad) : null;
+  const previa = dePrev.length && !prevSinDetalle ? horasPorMes(tPrev, horasVer.area, horasVer.actividad, sinContar) : null;
 
   // --- Las personas elegidas: de entrada, las tres con más horas ---
   if (!horasVer.gente) {
@@ -330,7 +357,7 @@ function renderHorasMes() {
       && !((db.apiServidor || 0) >= API_HORAS_ANTERIORES)) {
     avisos.push('Para comparar con la temporada pasada falta la «Nueva versión» del script de bioma-db.');
   }
-  if (!r.total) {
+  if (!r.gente.length) {
     $('#hm-cuerpo').innerHTML = `<p class="empty">Sin horas con ese filtro en la temporada ${esc(horasVer.temporada)}.</p>`;
     return;
   }
@@ -341,6 +368,7 @@ function renderHorasMes() {
     ? r.meses.findIndex(m => m.mes === pasado) : conHoras[conHoras.length - 1];
 
   $('#hm-cuerpo').innerHTML = `
+    ${r.gente.some(p => p.fuera) ? sinContarHTML(r.gente) : ''}
     <div class="fg-leyenda hm-leyenda">
       <span><i class="m-total"></i> total del mes</span>
       ${r.meses.some(m => m.horas && m.mes === hoy().slice(0, 7)) ? '<span><i class="m-total en-curso"></i> sin terminar</span>' : ''}
@@ -403,13 +431,35 @@ function irACuenta(k) {
   $('.tabbar button[data-tab="pagos"]').click();
   window.scrollTo(0, 0);
 }
+/* Contar o no a alguien. Se redibuja todo, así que se conserva lo que estaba
+   abierto, la tabla corrida y dónde estaba el foco. */
+function recontar(cambio, tarjeta, k) {
+  const abierto = !!$('#hm-pagar .hm-antes[open]');
+  const lugar = $$(`${tarjeta} [data-hm-cuenta]`).indexOf(document.activeElement);
+  const corrida = $('#hm-cuerpo .hm-tabla-caja') ? $('#hm-cuerpo .hm-tabla-caja').scrollLeft : 0;
+  cambio();
+  renderHorasMes();
+  if (abierto && $('#hm-pagar .hm-antes')) $('#hm-pagar .hm-antes').open = true;
+  if ($('#hm-cuerpo .hm-tabla-caja')) $('#hm-cuerpo .hm-tabla-caja').scrollLeft = corrida;
+  const b = $$(`${tarjeta} [data-hm-cuenta]`)[lugar];
+  if (b && b.dataset.hmCuenta === k) b.focus({ preventScroll: true });
+}
+['#hm-pagar', '#hm-cuerpo'].forEach(tarjeta => {
+  $(tarjeta).addEventListener('change', e => {
+    const k = e.target.dataset.hmCuenta;
+    if (k === undefined) return;
+    recontar(() => (e.target.checked ? sinContar.delete(k) : sinContar.add(k)), tarjeta, k);
+  });
+  $(tarjeta).addEventListener('click', e => {
+    if (e.target.closest('[data-hm-todos]')) recontar(() => sinContar.clear(), tarjeta);
+    if (e.target.closest('[data-hm-ninguno]')) {
+      recontar(() => $$(`${tarjeta} [data-hm-cuenta]`).forEach(x => sinContar.add(x.dataset.hmCuenta)), tarjeta);
+    }
+  });
+});
 $('#hm-pagar').addEventListener('click', e => {
   const li = e.target.closest('[data-ir-cuenta]');
   if (li) irACuenta(li.dataset.irCuenta);
-});
-$('#hm-pagar').addEventListener('keydown', e => {
-  const li = e.target.closest('[data-ir-cuenta]');
-  if (li && e.key === 'Enter') irACuenta(li.dataset.irCuenta);
 });
 $('#pagos-contenido').addEventListener('click', e => {
   if (!e.target.closest('[data-ver-mes]')) return;
