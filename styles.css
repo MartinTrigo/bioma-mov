@@ -834,6 +834,27 @@ input:focus, select:focus { border-color: var(--marca); }
   text-decoration: underline; padding: 0; }
 .of-resumen tfoot td { border-top: 2px solid var(--linea); }
 
+/* Solapas por productor o categoría, editor de puntos y descargas (22/12) */
+.of-solapas { display: flex; gap: 4px; overflow-x: auto; border-bottom: 2px solid var(--linea); margin: 4px 0 6px; scrollbar-width: none; }
+.of-solapa { flex: none; background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px;
+  padding: 8px 10px; font: inherit; font-size: .85rem; color: var(--gris); cursor: pointer; }
+.of-solapa.activo { color: var(--marca-oscuro); border-bottom-color: var(--marca); font-weight: 700; }
+.of-solapa small { font-weight: 400; }
+.of-tabla tr.of-grupo td { background: var(--marca-suave); color: var(--marca-oscuro); padding: 6px 8px; }
+.pv-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--linea); max-width: 640px; }
+.pv-fila input, .pv-fila select { width: 100%; min-width: 0; font: inherit; font-size: .88rem; padding: 7px 8px; border-radius: 8px;
+  border: 1px solid var(--linea); background: var(--blanco); color: var(--tinta); }
+.pv-fila .pv-nombre { font-weight: 700; }
+.pv-botones { display: flex; justify-content: flex-end; }
+.pv-botones .icon-x { min-width: 36px; }
+.pv-botones .icon-x:disabled { opacity: .3; cursor: default; }
+.com-tit { font-size: .85rem; font-weight: 700; color: var(--marca-oscuro); margin: 12px 0 6px; }
+.com-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.modal-box label.com-op { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--tinta); font-size: .88rem; }
+.modal-box label.com-op input { width: auto; margin: 0; accent-color: var(--marca); }
+.com-formatos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.com-formatos .btn-mini { padding: 10px 4px; }
+
 /* Áreas de trabajo (19/12): un botón desplegable en el encabezado, con el
    color de cada área (ámbar Contabilidad desde el 21/12, verde Ventas). La
    barra de abajo toma el mismo color. */

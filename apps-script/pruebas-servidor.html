@@ -592,6 +592,10 @@ async function cargar(ruta) {
         igual('oferta: vuelven a la app las semanas recientes, no las viejas',
           r1.r.oferta.map((x) => x.id).sort(), ['o1', 'o2']);
         igual('productores: queda en su hoja y vuelve a la app', [PLANILLA.hojas.productores.datos.length - 1, r1.r.productores.map((x) => x.id)], [1, ['q1']]);
+        // 22/12: los puntos de venta van en una semana que no existe, y tienen que volver siempre.
+        const rp = sincronizarCon(pedido({ oferta: [{ id: 'punto-feria', semana: '9999-12-31', punto: 'Feria', producto: '', cantidad: 20, unidad: 'todo', precio: '', lista: 'comarca', obs: '', mod: 940 }] }));
+        const rp2 = sincronizarCon(pedido()).r.oferta.find((x) => x.id === 'punto-feria') || {};
+        igual('puntos de venta: se guardan en la hoja oferta y vuelven a la app', [rp.r.oferta.some((x) => x.id === 'punto-feria'), rp2.semana, rp2.punto, rp2.unidad, rp2.lista], [true, '9999-12-31', 'Feria', 'todo', 'comarca']);
         // Una tumba saca el renglón de la hoja.
         const r2 = sincronizarCon(pedido({ borrados: [{ id: 'o2', mod: 950 }] }));
         igual('oferta: borrar saca el renglón', [PLANILLA.hojas.oferta.datos.some((f) => f[0] === 'o2'), r2.r.oferta.some((x) => x.id === 'o2')], [false, false]);

@@ -510,7 +510,8 @@ function coloresClaros() {
   const cs = getComputedStyle(html);
   const v = n => cs.getPropertyValue(n).trim();
   const c = { fondo: v('--crema'), tarjeta: v('--marca-suave'), texto: v('--tinta'), tenue: v('--gris'),
-    marca: v('--marca'), marcaOsc: v('--marca-oscuro'), sobre: v('--sobre-color'), pos: v('--pos') };
+    marca: v('--marca'), marcaOsc: v('--marca-oscuro'), sobre: v('--sobre-color'), pos: v('--pos'),
+    blanco: v('--blanco'), linea: v('--linea'), neg: v('--neg'), otro: v('--aviso-bg'), otroTx: v('--aviso-tx') };
   if (antes === null) html.removeAttribute('data-tema'); else html.setAttribute('data-tema', antes);
   return c;
 }
@@ -605,7 +606,7 @@ async function imagenStock(s) {
    Lo que nos cuentan que tienen Tierra Linda, Foco Verde, Rizoma, La
    Milpa…: se carga acá, se guarda en bioma-db (hoja «productores») y se suma
    al stock de la Oferta, para el bolsón o para vender como extra. */
-const PRODUCTORES_CONOCIDOS = ['Tierra Linda', 'Foco Verde', 'Rizoma', 'La Milpa'];
+const PRODUCTORES_CONOCIDOS = ['Tierra Linda', 'Foco Verde', 'La Milpa', 'Los Tekis', 'Rizoma'];
 const UNIDADES_PRODUCTOR = ['kg', 'atado', 'unidad', 'frasco', 'bandeja', 'maple', 'bolsa', 'litro'];
 
 function productoresDe(semana) {

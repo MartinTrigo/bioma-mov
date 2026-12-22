@@ -95,6 +95,9 @@ js/proyeccion.js    lo planificado en AMA Producción × los precios de acá
 js/semana.js        el stock del viernes: Tica (AMA Producción), con precios
                     de venta (Fase 4.7). El bloque de proveedores no tiene
                     fuente: la planilla de Nati se descartó el 10/11
+js/puntos.js        los puntos de venta de la Oferta y su editor (22/12)
+js/archivos.js      armar un .xlsx y un PDF sin librerías (22/12)
+js/comanda.js       bajar o mandar la Oferta: imagen, texto, planilla, PDF
 js/oferta.js        pestaña Oferta (19/12): repartir el stock de la semana
                     entre el bolsón y los puntos de venta
 js/pagos.js         pestaña Pagos: la cuenta de cada trabajador y registrar
@@ -380,22 +383,39 @@ Reemplaza la hoja DISTRIBUCION VENTAS de «Comecialización bioma 26-27» (más
 de 60 columnas con fórmulas rotas, imposible en el celular) y el «Registro
 contenido bolsones» de Jota. **El objetivo es que no sobre nada.**
 
-- **Stock = lo de Tica listo para el jueves + lo de otros productores.** Los
-  nombres se llevan al del catálogo (`productoParaCultivo`), así «Lechuga
-  mantecosa» de Tica y «Lechuga» de Rizoma suman juntas. Un renglón por
-  producto y unidad: lo que tiene kg (o kg por unidad) va en kg; lo contado
-  sin peso, en su unidad (`stockOferta`).
-- **Puntos de venta:** Bolsones, Extras, Cocina Viva, Al Margen, Verdulerías y
-  Otro (`PUNTOS_OFERTA`, elegidos por Martín), más los que se agreguen con ＋.
-  Los que empiezan con «Bols» se arman como bolsón: cuántos bolsones, precio,
+- **Stock = lo de Tica listo para el jueves + lo de otros productores, cada uno
+  por separado (22/12).** Un renglón por producto, unidad **y productor**
+  (`claveStock`): la lechuga de Tica y la de Rizoma ya no suman juntas, porque
+  a cada uno se le pide lo suyo. Lo que tiene kg (o kg por unidad) va en kg;
+  lo contado sin peso, en su unidad. El productor de lo asignado se anota en
+  `obs` como «productor: Tierra Linda» (`productorDeFila`): esa columna no se
+  usaba, y así no hizo falta otra versión del script. Lo cargado antes del
+  22/12 no lo dice y se toma como de Tica si Tica lo tiene.
+- **Solapas** (`seccionesOferta`): verduras por productor (BIOMA primero) y lo
+  demás por categoría; solo aparece lo que tiene algo cargado.
+- **Puntos de venta editables (22/12, `js/puntos.js`)**, con «✎ Editar» en la
+  misma pestaña: nombre, orden, lista de precios y **qué se le ofrece**: todo,
+  solo verduras (Cocina Viva: se le ofrecen para elaborar) o bolsón (solo
+  verduras). `esBolson` mira ese tipo, no el nombre. Vienen puestos los de
+  `PUNTOS_BASE`; lo editado va en `db.oferta` con la semana inventada
+  `9999-12-31` (`SEMANA_FIJA`), que el servidor guarda y devuelve siempre.
+  **Quitar un punto no usa tumba** (obs «quitado»): el id sale del nombre y con
+  tumba no se podría volver a agregar. Todo lo que recorra `db.oferta` tiene
+  que filtrar por semana.
+- Un **bolsón**: cuántos bolsones, precio,
   y la cantidad es la de **un** bolsón (al stock se le descuenta × bolsones).
   Muestra variedades, kg y el valor a precio de lista contra el del bolsón.
 - Cada producto dice cuánto **queda**: verde si nada, ocre si sobra, rojo si
   se repartió de más. «todo» le da a un punto todo lo que queda; «÷» lo
   reparte entre los bolsones (para abajo, a 50 g o a la unidad).
 - **Resumen**: la tabla de DISTRIBUCION VENTAS (hay · cada punto · queda), con
-  la plata a lista por punto. Se comparte como texto o se baja en CSV; cada
-  punto comparte su lista (el bolsón, como para publicarlo).
+  la plata a lista por punto.
+- **Descargar o compartir (22/12, `js/comanda.js`)**: se elige qué puntos (uno o
+  todos), qué productores, casilleros, precios (solo con un punto), y sale en
+  imagen, texto, planilla (.xlsx de verdad) o PDF. Los cuatro salen de
+  `modeloComanda`. Imita la «Planilla previa» de Bioma. Las cantidades se dicen
+  en atados solo si dan justo (`formatoPara`); si no, en kg. El .xlsx y el PDF
+  se arman a mano en `js/archivos.js`, sin librerías.
 - Se guarda en `db.oferta` → hoja **«oferta»** (API 14): un renglón por
   semana + punto + producto; el renglón del punto sin producto guarda
   bolsones (cantidad), precio y lista. Se escribe mientras se tipea y se

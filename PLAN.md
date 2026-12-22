@@ -8,6 +8,20 @@ y **qué depende de qué**.
 
 # Lo próximo · al 20/12/2026 (tarde)
 
+## Oferta: puntos de venta, productores y descargas (22/12, bioma-v60) — HECHO
+
+Pedido de Martín. **No necesita Nueva versión del script.** Feria sumada; puntos
+de venta editables (✎ Editar); bolsón y Cocina Viva solo con verduras; todo
+separado por productor y categoría; descarga en imagen, texto, planilla y PDF,
+por punto de venta o todo junto. Detalle en `CLAUDE.md`, «Oferta».
+
+- **A mirar:** lo que ya estaba repartido esta semana de un producto que tienen
+  Tica y otro productor quedó todo a nombre de Tica: corregirlo a mano.
+- **Todos los teléfonos con la versión nueva:** uno viejo sigue sumando juntos a
+  los productores y puede mostrar mal lo asignado hasta que se actualice.
+- **Falta para igualar la planilla previa de Jota:** los pedidos de la tienda por
+  núcleo (Km 8, Km 20). Hoy se pueden cargar a mano como puntos de venta.
+
 ## Economía como Producción (21/12) — plan acordado, en ese orden
 
 Pedido de Martín: que AMA Economía sea una app independiente pero del
