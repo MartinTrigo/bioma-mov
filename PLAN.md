@@ -8,6 +8,14 @@ y **qué depende de qué**.
 
 # Lo próximo · al 20/12/2026 (tarde)
 
+## Categorías de productos propias (22/12, bioma-v62) — falta la Nueva versión
+
+Hoja `categorias` y editor en Ajustes (detalle en `CLAUDE.md`). **Pendiente de
+Martín:** pegar `apps-script/Code.gs` en bioma-db → Nueva versión (API 17,
+esquema v18: crea la hoja, no toca los productos). Hasta entonces el editor
+dice que falta y todo sigue como antes. Conviene implementar también el
+`Code.gs` de AMA Producción **antes de renombrar** una categoría.
+
 ## Oferta: puntos de venta, productores y descargas (22/12, bioma-v60) — HECHO
 
 Pedido de Martín. **No necesita Nueva versión del script.** Feria sumada; puntos

@@ -104,7 +104,7 @@ function mejorProducto(lista) {
 function productoParaCultivo(cultivo) {
   const buscado = formaComparable(cultivo);
   if (!buscado.length) return null;
-  const candidatos = db.productos.filter(p => categoriaDe(p) !== 'bolsón');
+  const candidatos = db.productos.filter(p => tipoDeCategoria(categoriaDe(p)) !== 'bolson');
   const todo = candidatos.filter(p => formaComparable(p.nombre).join(' ') === buscado.join(' '));
   if (todo.length) return mejorProducto(todo);
   // "Repollo bco" → "repollo": solo si el producto es de una sola palabra, para

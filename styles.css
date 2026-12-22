@@ -975,3 +975,15 @@ input:focus, select:focus { border-color: var(--marca); }
   padding: 10px; display: flex; flex-direction: column; gap: 4px; }
 .eq-recien .hint { margin: 0; }
 .area-op[hidden] { display: none; }
+
+/* Ajustes → Categorías de productos (22/12) */
+.cat-fila { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; }
+.cat-fila input, .cat-fila select { font: inherit; font-size: .9rem; width: 100%; min-width: 0; margin: 0;
+  padding: 6px 8px; border-radius: 8px; border: 1px solid var(--linea); background: var(--blanco); color: var(--tinta); }
+.cat-fila .hint { margin: 0; text-align: right; }
+.cat-botones { display: flex; gap: 5px; }
+.cat-botones .btn-chico { min-width: 34px; min-height: 34px; }
+.cat-botones .btn-chico:disabled { opacity: .35; cursor: default; }
+.cat-pasar { display: block; background: var(--marca-suave); border: 1px solid var(--marca);
+  border-radius: 10px; padding: 8px 10px; margin-top: 8px; }

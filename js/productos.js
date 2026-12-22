@@ -16,11 +16,8 @@ const UNIDADES = ['kg', 'atado', 'unidad', 'bandeja', 'bolsa', 'planta', 'docena
 
 /* Rubros del catálogo. Con ~120 productos, un desplegable sin filtrar es
    inusable: la categoría es lo que hace navegable el catálogo y lo que
-   después permite mirar las ventas por rubro.
-   "bolsón" es un producto compuesto: se vende como unidad y además se
-   abre en lo que lleva adentro (Fase 4). */
-const CATEGORIAS = ['hortaliza', 'fruta', 'congelado', 'elaborado',
-  'bioinsumo', 'animal', 'bolsón', 'otro'];
+   después permite mirar las ventas por rubro. Cuáles son lo define cada
+   establecimiento en Ajustes (js/categorias.js). */
 
 function listaPorClave(clave) {
   return db.listas.find(l => l.clave === clave) || { clave, nombre: clave, ajuste: 0 };
@@ -41,7 +38,7 @@ function precioDe(p, clave) {
 }
 
 function categoriaDe(p) {
-  return String(p.categoria || 'hortaliza').trim().toLowerCase();
+  return String(p.categoria || '').trim().toLowerCase() || categoriaPorDefecto();
 }
 
 function productosOrdenados() {
@@ -64,7 +61,7 @@ function initFiltroCategorias() {
     cuenta[c] = (cuenta[c] || 0) + 1;
   });
   sel.innerHTML = '<option value="">Todas las categorías</option>';
-  CATEGORIAS.filter(c => cuenta[c]).forEach(c => {
+  ordenarCategorias(Object.keys(cuenta)).forEach(c => {
     const o = document.createElement('option');
     o.value = c;
     o.textContent = c.charAt(0).toUpperCase() + c.slice(1) + ' (' + cuenta[c] + ')';
@@ -105,10 +102,9 @@ function listaElegida() {
    una bandeja. Un frasco, una botella o un bolsón no: ahí el precio es por
    unidad y no hay kg que valgan. */
 const UNIDADES_SIN_PESO = ['frasco', 'botella', 'maple', 'docena'];
-const CATEGORIAS_SIN_PESO = ['bolsón', 'elaborado', 'bioinsumo', 'animal'];
 function sePuedePesar(p) {
   return clave(p.unidad) === 'kg'
-    || (!UNIDADES_SIN_PESO.includes(clave(p.unidad)) && !CATEGORIAS_SIN_PESO.includes(categoriaDe(p)));
+    || (!UNIDADES_SIN_PESO.includes(clave(p.unidad)) && infoCategoria(categoriaDe(p)).pesable);
 }
 
 /* Cuántos kg pesa una unidad de lo que se vende. Primero lo que diga la
@@ -186,10 +182,10 @@ function textoPrecio(n) {
    verduras y frutas a la izquierda, el resto —congelados, elaborados…— a la
    derecha. En el celular las dos quedan una debajo de la otra, en el mismo
    orden de siempre. */
-const CATEGORIAS_IZQUIERDA = ['hortaliza', 'fruta'];
+const vaALaIzquierda = c => ['verdura', 'fruta'].includes(tipoDeCategoria(c));
 function partirCategorias(cats) {
-  const izq = cats.filter(c => CATEGORIAS_IZQUIERDA.includes(c));
-  const der = cats.filter(c => !CATEGORIAS_IZQUIERDA.includes(c));
+  const izq = cats.filter(vaALaIzquierda);
+  const der = cats.filter(c => !vaALaIzquierda(c));
   return [izq, der].filter(l => l.length);
 }
 
@@ -197,8 +193,7 @@ function renderPlanilla(cont, items, editable) {
   const derivadas = db.listas.filter(l => l.clave !== 'chacra');
   const porCat = {};
   items.forEach(p => { (porCat[categoriaDe(p)] = porCat[categoriaDe(p)] || []).push(p); });
-  const cats = [...CATEGORIAS.filter(c => porCat[c]),
-    ...Object.keys(porCat).filter(c => !CATEGORIAS.includes(c))];
+  const cats = ordenarCategorias(Object.keys(porCat));
 
   const celdaPrecio = (p, clave) => {
     const esChacra = clave === 'chacra';
@@ -331,8 +326,7 @@ function renderProductos() {
      de Martín): con «todas las categorías» se leía como una sola lista. */
   const porCat = {};
   items.forEach(p => { (porCat[categoriaDe(p)] = porCat[categoriaDe(p)] || []).push(p); });
-  const cats = [...CATEGORIAS.filter(c => porCat[c]),
-    ...Object.keys(porCat).filter(c => !CATEGORIAS.includes(c))];
+  const cats = ordenarCategorias(Object.keys(porCat));
   const filaDe = p => {
     const pk = precioKgDe(p, lista);
     const conPrecio = num(p.chacra) > 0;
@@ -418,12 +412,13 @@ function abrirProducto(id) {
   const f = $('#form-producto');
 
   llenarSelect(f.unidad, UNIDADES, false);
-  llenarSelect(f.categoria, CATEGORIAS, false);
+  // La del producto se ofrece aunque ya no esté en la lista: si no, se perdería al guardar.
+  llenarSelect(f.categoria, [...new Set([...nombresCategorias(), ...(p ? [categoriaDe(p)] : [])])], false);
   f.nombre.value = p ? p.nombre : '';
   f.unidad.value = p && p.unidad ? p.unidad : 'kg';
   // Al crear, se propone la categoría que está filtrada en pantalla
   f.categoria.value = p ? categoriaDe(p)
-    : (($('#filtro-categoria') && $('#filtro-categoria').value) || 'hortaliza');
+    : (($('#filtro-categoria') && $('#filtro-categoria').value) || categoriaPorDefecto());
   f.presentacion.value = p ? (p.presentacion || '') : '';
   f.sku.value = p ? (p.sku || '') : '';
   f.proveedor.value = p ? (p.proveedor || '') : '';
@@ -662,7 +657,7 @@ function aplicarImportacion(filas) {
     if (f.unidad) p.unidad = f.unidad;
     else if (!p.unidad) p.unidad = 'kg';
     if (f.categoria) p.categoria = f.categoria.trim().toLowerCase();
-    else if (!p.categoria) p.categoria = 'hortaliza';
+    else if (!p.categoria) p.categoria = categoriaPorDefecto();
     if (f.sku) p.sku = f.sku.trim();
     else if (p.sku === undefined) p.sku = '';
     if (f.presentacion) p.presentacion = f.presentacion;
@@ -762,8 +757,10 @@ function exportarPlanilla() {
   const cab = ['categoría', 'activo', 'producto', 'u', 'F (kg)'];
   db.listas.forEach(l => cab.push(`${l.nombre} $/u`, `${l.nombre} (F)`));
   const filas = [cab];
-  productosOrdenados()
-    .sort((a, b) => CATEGORIAS.indexOf(categoriaDe(a)) - CATEGORIAS.indexOf(categoriaDe(b)))
+  const productos = productosOrdenados();
+  const orden = ordenarCategorias([...new Set(productos.map(categoriaDe))]);
+  productos
+    .sort((a, b) => orden.indexOf(categoriaDe(a)) - orden.indexOf(categoriaDe(b)))
     .forEach(p => {
       const pk = precioKgDe(p, 'chacra');
       const f = [categoriaDe(p), p.activo === false ? 'no' : 'sí', p.nombre,
@@ -786,8 +783,7 @@ function textoListaPrecios() {
   const porCat = {};
   productos.forEach(p => { (porCat[categoriaDe(p)] = porCat[categoriaDe(p)] || []).push(p); });
   const partes = [`*Lista de precios · ${listaPorClave(lista).nombre}*`, fmtFecha(hoy()), ''];
-  const cats = [...CATEGORIAS.filter(c => porCat[c]),
-    ...Object.keys(porCat).filter(c => !CATEGORIAS.includes(c))];
+  const cats = ordenarCategorias(Object.keys(porCat));
   cats.forEach(c => {
     partes.push(`_${c.charAt(0).toUpperCase() + c.slice(1)}_`);
     porCat[c].forEach(p => {

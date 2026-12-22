@@ -25,6 +25,7 @@ function pintarAcceso() {
   } else est.textContent = Acceso.rechazado || 'Este teléfono necesita un código para ver los datos.';
   $('#acceso-canje').hidden = !urlSync() || cred;
   $('#equipo-bloque').hidden = !urlSync() || !Acceso.esAdmin();
+  if (typeof pintarBotonCategorias === 'function') pintarBotonCategorias();
   if ($('#equipo-bloque').hidden) $('#equipo-panel').hidden = true;
 }
 

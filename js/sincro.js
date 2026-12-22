@@ -173,6 +173,7 @@ async function sincronizar(silencioso) {
     if (remoto.api >= API_PRODUCTOS) {
       if (!igual.has('productos')) db.productos = unir(remoto.productos || [], db.productos);
       if (remoto.listas && remoto.listas.length) db.listas = remoto.listas;
+      if (remoto.categorias && remoto.categorias.length) db.categorias = remoto.categorias;
     }
     if (remoto.api >= API_VENTAS && !igual.has('ventas')) {
       /* La respuesta trae solo las últimas ventas, no todas: lo que falta no

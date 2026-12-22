@@ -147,7 +147,7 @@ async function cargar(ruta) {
 
 (async () => {
   try {
-    PROPS.esquema = 'v17';   // planilla ya migrada: asegurarEsquema_ no rehace nada
+    PROPS.esquema = 'v18';   // planilla ya migrada: asegurarEsquema_ no rehace nada
     // 1) El código anterior, si está (solo para comparar; no se publica).
     let antes = null;
     try {
@@ -164,7 +164,7 @@ async function cargar(ruta) {
 
     // 2) El código actual.
     await cargar('Code.gs');
-    igual('el servidor dice API 16', API, 16);
+    igual('el servidor dice API 17', API, 17);
     const ahora = {};
     for (const [n, fn] of Object.entries(ESCENARIOS)) {
       const { r: resp, escrituras } = fn();
@@ -323,7 +323,7 @@ async function cargar(ruta) {
       sincronizarCon(pedido());
       igual('pagos: la migración suma las columnas a egresos y crea las hojas pagos y cuentas',
         [PLANILLA.hojas.egresos.datos[0].slice(7), !!PLANILLA.hojas.pagos, !!PLANILLA.hojas.cuentas, PROPS.esquema],
-        [['medio de pago', 'horas hasta'], true, true, 'v17']);
+        [['medio de pago', 'horas hasta'], true, true, 'v18']);
       const segunda = sincronizarCon(pedido());
       igual('pagos: migrada, la sincronización siguiente no escribe nada', segunda.escrituras, 0);
 
@@ -390,7 +390,7 @@ async function cargar(ruta) {
         respuestaComparable(r1.r), respuestaComparable(antesR));
       igual('productos v15: se sacan las bandas y quedan 3 reglas por categoría',
         [(hp.bandas || []).length, hp.reglas.length], [0, Object.keys(COLOR_CATEGORIA).length * 3]);
-      igual('productos v15: queda anotada la versión', PROPS.esquema, 'v17');
+      igual('productos v15: queda anotada la versión', PROPS.esquema, 'v18');
       igual('productos v15: la sincronización siguiente no escribe nada', sincronizarCon(pedido()).escrituras, 0);
 
       // Una regla que puso otra persona se conserva al rehacer el formato.
@@ -434,7 +434,7 @@ async function cargar(ruta) {
         [de('a1').mod, de('a4').mod]);
       igual('v17: el SKU "0456" sigue siendo texto', PLANILLA.hojas.productos.datos.find((f) => f[0] === 'a1')[11], '0456');
       igual('v17: el encabezado nuevo y la versión', [PLANILLA.hojas.productos.datos[0][13], PROPS.esquema],
-        ['marca / proveedor', 'v17']);
+        ['marca / proveedor', 'v18']);
       igual('v17: la sincronización siguiente no escribe nada', sincronizarCon(pedido()).escrituras, 0);
       // Lo que manda la app vuelve igual.
       sincronizarCon(pedido({ productos: [Object.assign({}, de('a7'), { proveedor: 'Tica', mod: Date.now() + 1000 })] }));
@@ -585,7 +585,7 @@ async function cargar(ruta) {
                    { id: 'o3', semana: viejo, punto: 'Extras', producto: 'Papa', cantidad: 4, unidad: 'kg', precio: '', lista: '', obs: '', mod: 900 }],
           productores: [{ id: 'q1', semana: hoyIso, productor: 'Rizoma', producto: 'Zanahoria', cantidad: 20, unidad: 'kg', peso: '', precio: 2000, obs: '', mod: 900 }]
         }));
-        igual('oferta v16: la migración crea las hojas oferta y productores', [!!PLANILLA.hojas.oferta, !!PLANILLA.hojas.productores, PROPS.esquema], [true, true, 'v17']);
+        igual('oferta v16: la migración crea las hojas oferta y productores', [!!PLANILLA.hojas.oferta, !!PLANILLA.hojas.productores, PROPS.esquema], [true, true, 'v18']);
         igual('oferta: los renglones quedan en la hoja, con la semana como texto',
           PLANILLA.hojas.oferta.datos.slice(1).map((f) => [f[0], f[1], f[3]]).sort(),
           [['o1', hoyIso, ''], ['o2', hoyIso, 'Acelga'], ['o3', viejo, 'Papa']]);
@@ -793,6 +793,71 @@ async function cargar(ruta) {
       r = post({ action: 'equipo', que: 'entrada', cerrar: false, credencial: credMartin });
       igual('acceso: la entrada se puede volver a abrir', [r.ok, sync({}).acceso.sinCodigo], [true, true]);
       delete PROPS.entradaSinCodigo;
+    }
+
+    /* ---- Categorías propias (22/12, API 17) ---- */
+    {
+      const post = (o) => doPost({ postData: { contents: JSON.stringify(o) } });
+      const base = () => {
+        const p = planillaBase();
+        p.productos = [p.productos[0],
+          ['p1', 'Acelga', 'kg', '', 3000, '', '', '', true, 100, '', '0123', '', ''],
+          ['p2', 'Miel', 'frasco', '500 g', 9000, '', '', '', true, 100, 'elaborado', '', '', ''],
+          ['p3', 'Zapallo', 'kg', '', 2000, '', '', '', true, 100, 'hortaliza', '', '', ''],
+          ['p4', 'Cosa', 'kg', '', 1, '', '', '', true, 100, 'inventada', '', '', '']];
+        return p;
+      };
+      PROPS.esquema = 'v17';
+      nuevaPlanilla(base());
+      const fotoProd = () => JSON.stringify(PLANILLA.hojas.productos.datos);
+      const p0 = fotoProd();
+      let r = sincronizarCon(pedido()).r;
+      igual('categorías v18: se crea la hoja con las de siempre y los productos no cambian',
+        [PLANILLA.hojas.categorias.datos.length, PLANILLA.hojas.categorias.datos[1], fotoProd() === p0, PROPS.esquema],
+        [9, ['hortaliza', 'verdura'], true, 'v18']);
+      igual('categorías: viajan a la app, en orden', r.categorias.map((c) => c.nombre), CATEGORIAS_DEFAULT.map((c) => c[0]));
+      igual('categorías: la sincronización siguiente no escribe nada', sincronizarCon(pedido()).escrituras, 0);
+
+      const antesCat = r.categorias;
+      const lista = [{ nombre: 'Aromáticas "secas"', tipo: 'congelado' }, { nombre: 'Verduras', tipo: 'verdura' }, { nombre: 'elaborado', tipo: 'elaborado' }];
+      const h0 = JSON.stringify(PLANILLA.hojas.categorias.datos);
+      r = post({ action: 'categorias', antes: antesCat, lista });
+      cierto('categorías: no se saca una con productos sin decir a cuál pasan', /elegí a qué categoría pasan/.test(r.error), r.error);
+      igual('categorías: …y no se escribió nada', [JSON.stringify(PLANILLA.hojas.categorias.datos) === h0, fotoProd() === p0], [true, true]);
+
+      r = post({ action: 'categorias', antes: antesCat, lista, pasar: { hortaliza: 'Verduras' } });
+      igual('categorías: renombrar pasa sus productos, también los que no decían ninguna', [r.ok, r.movidos], [true, 2]);
+      const fila = (id) => PLANILLA.hojas.productos.datos.find((f) => f[0] === id);
+      igual('categorías: …quedan con la nueva, el mod sube de a uno y el SKU sigue siendo texto',
+        [fila('p1')[10], fila('p3')[10], fila('p1')[9], fila('p2')[9], fila('p1')[11]], ['verduras', 'verduras', 101, 100, '0123']);
+      igual('categorías: los nombres se limpian y la hoja no guarda las viejas', r.categorias,
+        [{ nombre: 'aromáticas secas', tipo: 'congelado' }, { nombre: 'verduras', tipo: 'verdura' }, { nombre: 'elaborado', tipo: 'elaborado' }]);
+      igual('categorías: la hoja productos sigue el orden nuevo, la sin definir al final',
+        PLANILLA.hojas.productos.datos.slice(1).map((f) => f[0]), ['p1', 'p3', 'p2', 'p4']);
+      igual('categorías: un producto sin categoría cae en la de verdura', categoriaPorDefecto_(), 'verduras');
+
+      r = sincronizarCon(pedido({ productos: [{ id: 'p3', nombre: 'Zapallo', unidad: 'kg', presentacion: '', chacra: 2500, comarca: '', bariloche: '',
+        verduleria: '', activo: true, mod: 5000, categoria: 'hortaliza', sku: '', publico: '' }] })).r;
+      igual('categorías: un precio cambiado sin señal en otro teléfono no se pierde', r.productos.find((x) => x.id === 'p3').chacra, 2500);
+
+      cierto('categorías: si otro las cambió mientras tanto, no se pisan',
+        /cambiaron en otro teléfono/.test(post({ action: 'categorias', antes: antesCat, lista }).error), '');
+      const hoy = r.categorias;
+      cierto('categorías: repetidas no', /repetida/.test(post({ action: 'categorias', antes: hoy, lista: [...hoy, { nombre: 'VERDURAS', tipo: 'otro' }] }).error), '');
+      cierto('categorías: ninguna, tampoco', /al menos una/.test(post({ action: 'categorias', antes: hoy, lista: [] }).error), '');
+      r = post({ action: 'categorias', antes: hoy, lista: [...hoy, { nombre: 'cereales', tipo: 'otro' }], pasar: { inventada: 'cereales', hortaliza: 'verduras' } });
+      igual('categorías: lo que estaba sin definir se puede pasar a una', [r.ok, fila('p4')[10], fila('p3')[10]], [true, 'cereales', 'verduras']);
+
+      PLANILLA.hojas.categorias.datos.push(['Semillas', '']);
+      igual('categorías: una escrita a mano en la planilla llega igual', sincronizarCon(pedido()).r.categorias.pop(), { nombre: 'semillas', tipo: 'otro' });
+
+      const cM = post({ action: 'equipo', que: 'invitar', nombre: 'Martín', permiso: 'administracion' }).codigo;
+      const cJ = post({ action: 'equipo', que: 'invitar', nombre: 'Jota', permiso: 'comercializacion' }).codigo;
+      cierto('(códigos para la prueba)', cM && cJ, '');
+      const credJ = post({ action: 'canjear', codigo: cJ, dispositivo: 'cat-j' }).credencial;
+      cierto('categorías: Comercialización no las cambia',
+        /Solo Administración/.test(post({ action: 'categorias', credencial: credJ, antes: [], lista: [] }).error), '');
+      igual('categorías: …pero las recibe', sincronizarCon(pedido({ credencial: credJ })).r.categorias.length, 5);
     }
 
     if (!antes) cierto('(no está _Code.antes.gs: no se comparó con el código anterior)', true, '');

@@ -29,7 +29,7 @@
 // Versión del protocolo. La app rechaza las respuestas que no la traigan:
 // así una implementación vieja que haya quedado publicada no puede
 // sobrescribir los datos del teléfono con un esquema que ya no existe.
-var API = 16; // 16: código por persona y permisos (21/12) · 15: marca o proveedor (20/12) · 14: oferta y productores (19/12)
+var API = 17; // 17: categorías propias (22/12) · 16: código por persona y permisos (21/12) · 15: marca o proveedor (20/12) · 14: oferta y productores (19/12)
 var API_13_NOTA_ = 13; // 9: action 'proyeccion' · 10: presentación al público · 11: escribe por cambios
            // 12: no repite las listas que la app ya tiene (firmas) · 13: action 'semana'
 
@@ -79,10 +79,18 @@ var COLUMNAS = {
    planilla las conserva todas. */
 var VENTANA_SEMANAS = 8;
 
-// Rubros del catálogo. "bolsón" es un producto compuesto: se vende como
-// unidad y además se abre en lo que lleva adentro (ver PLAN.md, Fase 4).
-var CATEGORIAS = ['hortaliza', 'fruta', 'congelado', 'elaborado',
-                  'bioinsumo', 'animal', 'bolsón', 'otro'];
+/* Las categorías de los productos (22/12, API 17). Las define cada
+   establecimiento en la hoja "categorias" (desde Ajustes de la app, o a mano):
+   el nombre es libre y "qué es" dice cómo la trata el sistema (si se vende por
+   kilo, en qué grupo del stock va, si es un bolsón). El código mira siempre el
+   tipo, nunca el nombre. Estas son las de arranque, las de Bioma. */
+var CATEGORIAS_DEFAULT = [
+  ['hortaliza', 'verdura'], ['fruta', 'fruta'], ['congelado', 'congelado'],
+  ['elaborado', 'elaborado'], ['bioinsumo', 'unidad'], ['animal', 'unidad'],
+  ['bolsón', 'bolson'], ['otro', 'otro']
+];
+var TIPOS_CATEGORIA = ['verdura', 'fruta', 'congelado', 'elaborado', 'plantin',
+                       'unidad', 'bolson', 'otro'];
 
 var ENCABEZADOS = {
   ingresos: ['id', 'fecha', 'punto de venta', 'monto', 'observaciones', 'mod'],
@@ -101,7 +109,8 @@ var ENCABEZADOS = {
                 'kg por unidad', 'precio que pagamos', 'observaciones', 'mod'],
   borrados: ['id', 'mod'],
   conceptos: ['ingresos', 'egresos'],
-  listas: ['clave', 'nombre', 'ajuste %']
+  listas: ['clave', 'nombre', 'ajuste %'],
+  categorias: ['categoría', 'qué es']
 };
 
 // Las cuatro listas de precios. "chacra" es la base; las demás se calculan
@@ -167,6 +176,9 @@ function doPost(e) {
     if (pedido && pedido.action === 'equipo') {
       return salidaJson_(Object.assign({ api: API }, equipoAccion_(pedido, acceso)));
     }
+    if (pedido && pedido.action === 'categorias' && acceso.permiso !== 'administracion') {
+      return salidaJson_({ api: API, ok: false, error: 'Solo Administración puede cambiar las categorías.' });
+    }
     if (pedido && pedido.action === 'proyeccion') {
       return salidaJson_(proyeccion_(!!pedido.refrescar));
     }
@@ -183,6 +195,7 @@ function doPost(e) {
   try {
     asegurarEsquema_();
     var datos = JSON.parse(e.postData.contents);
+    if (datos.action === 'categorias') return salidaJson_(guardarCategorias_(datos));
     return salidaJson_(sincronizar_(datos, acceso));
   } catch (err) {
     return salidaJson_({ error: String(err) });
@@ -291,6 +304,7 @@ function sincronizar_(entrada, acceso) {
     horasAl: horasAl_(),
     conceptos: conceptos,
     listas: estado.listas,
+    categorias: estado.categorias,
     firmas: {},
     sinCambios: []
   };
@@ -599,7 +613,8 @@ function ordenarHoja_(h, nombre) {
   h.getRange(2, 1, n - 1, Math.max(h.getLastColumn(), cols.length)).sort(orden);
 }
 
-/* Productos (28/11): agrupados por categoría, en el orden de CATEGORIAS
+/* Productos (28/11): agrupados por categoría, en el orden de la
+   hoja categorias
    (hortalizas, frutas, congelados…), y dentro de cada una por nombre. La
    planilla ordena solo alfabéticamente, así que se escribe un número de
    orden en una columna de ayuda a la derecha, se ordena con ella y se borra.
@@ -613,10 +628,11 @@ function ordenarProductos_(h) {
   var ancho = Math.max(h.getLastColumn(), cols.length);
   var iCat = cols.indexOf('categoria');
   var cats = h.getRange(2, iCat + 1, n - 1, 1).getValues();
+  var nombres = nombresCategorias_();
   var claves = cats.map(function (c) {
     var k = categoriaDe_(c[0]);
-    var i = CATEGORIAS.indexOf(k);
-    return [i < 0 ? CATEGORIAS.length + 1 : i + 1];   // las que no se reconocen, al final
+    var i = nombres.indexOf(k);
+    return [i < 0 ? nombres.length + 1 : i + 1];   // las que no se reconocen, al final
   });
   if (ancho + 1 > h.getMaxColumns()) h.insertColumnAfter(ancho);
   var ayuda = h.getRange(2, ancho + 1, n - 1, 1);
@@ -629,9 +645,152 @@ function ordenarProductos_(h) {
   ayuda.clearContent();
 }
 
-// La categoría como la lee la app (leerProductos_): vacía = hortaliza.
+/* La hoja "categorias", en su orden: [{nombre, tipo}]. Se lee una vez por
+   pedido (asegurarEsquema_ la olvida). Sin hoja o vacía, las de arranque. */
+var CATEGORIAS_LEIDAS_ = null;
+function categorias_() {
+  if (CATEGORIAS_LEIDAS_) return CATEGORIAS_LEIDAS_;
+  var h = SpreadsheetApp.getActive().getSheetByName('categorias');
+  var filas = h ? h.getDataRange().getValues().slice(1) : [];
+  var out = limpiarCategorias_(filas.map(function (f) { return { nombre: f[0], tipo: f[1] }; }));
+  if (!out.length) {
+    out = CATEGORIAS_DEFAULT.map(function (c) { return { nombre: c[0], tipo: c[1] }; });
+  }
+  return (CATEGORIAS_LEIDAS_ = out);
+}
+function nombresCategorias_() {
+  return categorias_().map(function (c) { return c.nombre; });
+}
+
+// Como se guarda un nombre: minúsculas, sin espacios de más ni comillas (van
+// dentro de una fórmula en formatoCategorias_).
+function nombreCategoria_(v) {
+  return String(v == null ? '' : v).replace(/["\\]/g, '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 30);
+}
+
+function limpiarCategorias_(lista) {
+  var visto = {}, out = [];
+  (lista || []).forEach(function (c) {
+    var nombre = nombreCategoria_(c && c.nombre);
+    var k = normClave_(nombre);
+    if (!k || visto[k]) return;
+    visto[k] = true;
+    var tipo = normClave_(c.tipo);
+    if (TIPOS_CATEGORIA.indexOf(tipo) < 0) {   // escrita a mano, sin decir qué es
+      var conocida = CATEGORIAS_DEFAULT.filter(function (d) { return normClave_(d[0]) === k; })[0];
+      tipo = conocida ? conocida[1] : 'otro';
+    }
+    out.push({ nombre: nombre, tipo: tipo });
+  });
+  return out;
+}
+
+/* La de un producto que no dice ninguna: "hortaliza" si existe (la de
+   siempre) y, si no, la primera de verdura o la primera de la lista. */
+function categoriaPorDefecto_() {
+  var cs = categorias_();
+  var hallada = cs.filter(function (c) { return c.nombre === 'hortaliza'; })[0] ||
+    cs.filter(function (c) { return c.tipo === 'verdura'; })[0] || cs[0];
+  return hallada.nombre;
+}
 function categoriaDe_(v) {
-  return String(v || '').trim().toLowerCase() || 'hortaliza';
+  return String(v || '').trim().toLowerCase() || categoriaPorDefecto_();
+}
+
+/* Guardar las categorías desde Ajustes de la app. `lista` es cómo quedan;
+   `antes`, cómo las tenía la app al abrir el editor: si otro las cambió
+   mientras tanto no se pisan. `pasar` ({vieja: nueva}) mueve los productos de
+   una categoría renombrada o sacada. Una con productos nunca se saca sin
+   decir a cuál pasan. */
+function guardarCategorias_(datos) {
+  var actuales = categorias_();
+  var error = function (t) { return { api: API, ok: false, error: t, categorias: actuales }; };
+  if (JSON.stringify(limpiarCategorias_(datos.antes)) !== JSON.stringify(actuales)) {
+    return error('Las categorías cambiaron en otro teléfono mientras las editabas. Volvé a abrirlas.');
+  }
+  var nuevas = limpiarCategorias_(datos.lista);
+  if (!nuevas.length) return error('Tiene que quedar al menos una categoría.');
+  if (nuevas.length !== (datos.lista || []).length) return error('Hay una categoría repetida o sin nombre.');
+  var quedan = {};
+  nuevas.forEach(function (c) { quedan[c.nombre] = true; });
+  var pasar = {};
+  Object.keys(datos.pasar || {}).forEach(function (k) {
+    pasar[String(k).trim().toLowerCase()] = nombreCategoria_(datos.pasar[k]);
+  });
+
+  var h = hoja_('productos');
+  var cols = COLUMNAS.productos;
+  var iCat = cols.indexOf('categoria'), iMod = cols.indexOf('mod');
+  var n = Math.max(h.getLastRow() - 1, 0);
+  var valores = n ? h.getRange(2, 1, n, cols.length).getValues() : [];
+  var conocidas = {};
+  actuales.forEach(function (c) { conocidas[c.nombre] = true; });
+  var sinDestino = {}, movidos = 0;
+  valores.forEach(function (v) {
+    if (!String(v[cols.indexOf('nombre')] || '').trim()) return;
+    var cat = categoriaDe_(v[iCat]);
+    var destino = pasar.hasOwnProperty(cat) ? pasar[cat] : cat;
+    if (!quedan[destino]) {
+      // Una que ya estaba sin definir puede seguir así.
+      if (conocidas[cat] || pasar.hasOwnProperty(cat)) sinDestino[cat] = (sinDestino[cat] || 0) + 1;
+      return;
+    }
+    if (destino === cat && String(v[iCat] || '').trim()) return;
+    v[iCat] = destino;
+    /* El mod sube de a uno, no a la hora de ahora: un precio cambiado sin
+       señal en otro teléfono es más nuevo y no se pierde. */
+    v[iMod] = (Number(v[iMod]) || 0) + 1;
+    movidos++;
+  });
+  var faltan = Object.keys(sinDestino);
+  if (faltan.length) {
+    return error('«' + faltan[0] + '» tiene ' + sinDestino[faltan[0]] + ' producto(s): elegí a qué categoría pasan.');
+  }
+
+  // Primero la lista y después los productos: si se cortara en el medio, un
+  // producto con la categoría vieja se sigue viendo, al final y sin definir.
+  escribirCategorias_(nuevas);
+  if (movidos) {
+    // Solo las dos columnas tocadas: la fila entera convertiría un SKU "0123" en 123.
+    [iCat, iMod].forEach(function (j) {
+      h.getRange(2, j + 1, n, 1).setValues(valores.map(function (v) { return [v[j]]; }));
+    });
+  }
+  ordenarProductos_(h);
+  formatoCategorias_();
+  validarCategorias_();
+  return { api: API, ok: true, categorias: categorias_(), movidos: movidos };
+}
+
+function escribirCategorias_(lista) {
+  var h = hoja_('categorias');
+  // Se escribe encima y después se vacía lo que sobra: nunca queda sin datos.
+  var filas = lista.map(function (c) { return [c.nombre, c.tipo]; });
+  for (var i = h.getLastRow() - 1 - filas.length; i > 0; i--) filas.push(['', '']);
+  asegurarFilas_(h, filas.length + 1);
+  h.getRange(2, 1, filas.length, 2).setValues(filas);
+  CATEGORIAS_LEIDAS_ = null;
+}
+
+// La lista desplegable de la columna categoría en la hoja productos.
+function validarCategorias_() {
+  hoja_('productos').getRange(2, COLUMNAS.productos.indexOf('categoria') + 1, 499)
+    .setDataValidation(SpreadsheetApp.newDataValidation()
+      .requireValueInList(nombresCategorias_(), true).setAllowInvalid(true).build());
+}
+
+function estilizarCategorias_() {
+  var h = hoja_('categorias');
+  h.setTabColor(COLOR.verde);
+  h.setFrozenRows(1);
+  h.getRange(1, 1, 1, 2).setValues([ENCABEZADOS.categorias])
+    .setBackground(COLOR.verde).setFontColor(COLOR.blanco).setFontWeight('bold');
+  h.setColumnWidth(1, 150);
+  h.setColumnWidth(2, 120);
+  h.getRange(1, 2).setNote('Cómo la trata el sistema: ' + TIPOS_CATEGORIA.join(', ') + '.\n' +
+    'Para renombrar una categoría usá Ajustes en AMA Economía: ahí pasan también sus productos.');
+  h.getRange(2, 2, 99).setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList(TIPOS_CATEGORIA, true).setAllowInvalid(true).build());
 }
 
 /* El color de cada categoría en la hoja productos: el claro pinta el renglón,
@@ -646,6 +805,18 @@ var COLOR_CATEGORIA = {
   'bolsón':    ['#f8f1d2', '#eadb93'],
   'otro':      ['#eeeeee', '#d4d4d4']
 };
+// Para las que agrega cada establecimiento, en orden.
+var COLORES_LIBRES = [
+  ['#fbe9dc', '#f2c7a5'], ['#e3f2e1', '#b5dcb0'], ['#e4e6f7', '#bfc4ec'],
+  ['#f7e4f0', '#e6b9d5'], ['#e1f3f5', '#aedce1'], ['#f1f3d8', '#dbe09a']
+];
+function coloresDeCategorias_() {
+  var out = {}, libre = 0;
+  nombresCategorias_().forEach(function (n) {
+    out[n] = COLOR_CATEGORIA[n] || COLORES_LIBRES[libre++ % COLORES_LIBRES.length];
+  });
+  return out;
+}
 var MARCA_FORMATO_ = 'ama-categoria'; // para reconocer las reglas propias
 
 /* Formato condicional de la hoja productos: cada categoría con su color, la
@@ -671,10 +842,12 @@ function formatoCategorias_() {
   h.getBandings().forEach(function (b) { b.remove(); });
 
   var reglas = [];
-  Object.keys(COLOR_CATEGORIA).forEach(function (c) {
-    var es = c === 'hortaliza' ? 'OR(' + cat + '="hortaliza",' + cat + '="")' : cat + '="' + c + '"';
+  var colores = coloresDeCategorias_(), porDefecto = categoriaPorDefecto_();
+  Object.keys(colores).forEach(function (c) {
+    var es = cat + '="' + c + '"';
+    if (c === porDefecto) es = 'OR(' + es + ',' + cat + '="")';
     var base = 'AND(' + marca + ',$' + B + '2<>"",' + es;
-    var claro = COLOR_CATEGORIA[c][0], fuerte = COLOR_CATEGORIA[c][1];
+    var claro = colores[c][0], fuerte = colores[c][1];
     reglas.push(SpreadsheetApp.newConditionalFormatRule()
       .whenFormulaSatisfied('=' + base + ',' + cat + '<>LOWER(TRIM($' + K + '1)))')
       .setBackground(fuerte).setBold(true).setRanges([celdaCat]).build());
@@ -745,7 +918,8 @@ function leerEstado_() {
     productores: leerSemanal_('productores', 'producto'),
     borrados: leerBorrados_(),
     conceptos: leerConceptos_(),
-    listas: leerListas_()
+    listas: leerListas_(),
+    categorias: categorias_()
   };
 }
 
@@ -779,7 +953,7 @@ function leerProductos_() {
       obj[k] = n > 0 ? n : ''; // vacío = lo calcula el porcentaje de la lista
     });
     obj.activo = normBool_(obj.activo);
-    obj.categoria = String(obj.categoria || '').trim().toLowerCase() || 'hortaliza';
+    obj.categoria = categoriaDe_(obj.categoria);
     obj.sku = String(obj.sku || '').trim();
     /* Cuántos kg lleva la unidad que se ofrece al público: 0,5 · 1 · 2,5.
        Cambia en la temporada (repollos más grandes, una oferta), por eso va
@@ -1149,6 +1323,7 @@ function migrarV17_() {
 }
 
 function asegurarEsquema_() {
+  CATEGORIAS_LEIDAS_ = null;   // cada pedido las lee de nuevo
   var props = PropertiesService.getDocumentProperties();
   var version = props.getProperty('esquema');
   /* Cada paso corre una sola vez: si la planilla está en una versión
@@ -1209,6 +1384,13 @@ function asegurarEsquema_() {
     estilizarProductos_();
     migrarV17_();
     props.setProperty('esquema', 'v17');
+  }
+  /* v18 (22/12): la hoja categorias, sembrada con las de siempre. Los
+     productos no se tocan. */
+  if (n < 18) {
+    estilizarCategorias_();
+    if (hoja_('categorias').getLastRow() < 2) escribirCategorias_(categorias_());
+    props.setProperty('esquema', 'v18');
   }
   /* Reparación de los efectos de una versión vieja del script (hoja
      "movimientos" recreada, conceptos vueltos al formato tipo|nombre).
@@ -1449,11 +1631,8 @@ function estilizarProductos_() {
     .requireValueInList(['SI', 'NO'], true).setAllowInvalid(true).build();
   h.getRange(2, cols.indexOf('activo') + 1, 499).setDataValidation(reglaActivo);
 
-  var reglaCat = SpreadsheetApp.newDataValidation()
-    .requireValueInList(CATEGORIAS, true).setAllowInvalid(true).build();
-  var iCat = cols.indexOf('categoria') + 1;
-  h.getRange(2, iCat, 499).setDataValidation(reglaCat);
-  h.setColumnWidth(iCat, 120);
+  validarCategorias_();
+  h.setColumnWidth(cols.indexOf('categoria') + 1, 120);
 
   h.hideColumns(cols.indexOf('id') + 1);
   h.hideColumns(cols.indexOf('mod') + 1);

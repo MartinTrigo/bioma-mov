@@ -308,7 +308,7 @@ function puntoHTML(semana, punto, renglones) {
     `<tr class="of-grupo"><td colspan="3"><b>${esc(s.titulo)}</b> <small class="en-linea">${s.items.length}</small></td></tr>` +
     s.items.map(e => filaHTML(e, s)).join('')).join('');
 
-  const fuera = db.productos.filter(p => p.activo !== false && categoriaDe(p) !== 'bolsón' &&
+  const fuera = db.productos.filter(p => p.activo !== false && tipoDeCategoria(categoriaDe(p)) !== 'bolson' &&
     !visibles.some(e => clave(e.nombre) === clave(p.nombre)))
     .map(p => ({ p, grupo: grupoDeStock({ cultivo: p.nombre, producto: p }) }))
     .filter(x => !soloVerduras(punto) || x.grupo === 'Verduras');

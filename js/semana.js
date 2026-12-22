@@ -195,13 +195,11 @@ function hayPlano(g) {
    catálogo de acá; y si el producto no está en el catálogo, Verduras. */
 const GRUPOS_SEMANA = ['Verduras', 'Frutas', 'Almacén', 'Plantines', 'Otros'];
 const GRUPO_DE_TIPO = { fruta: 'Frutas', elaborado: 'Almacén', plantines: 'Plantines' };
-const GRUPO_DE_CATEGORIA = { hortaliza: 'Verduras', fruta: 'Frutas', congelado: 'Almacén',
-  elaborado: 'Almacén', animal: 'Almacén', bioinsumo: 'Almacén', 'bolsón': 'Otros', otro: 'Otros' };
 
 function grupoDeStock(g) {
   if (GRUPO_DE_TIPO[clave(g.tipo)]) return GRUPO_DE_TIPO[clave(g.tipo)];
   if (/^plant[ií]n/i.test(g.cultivo || '')) return 'Plantines';
-  if (g.producto) return GRUPO_DE_CATEGORIA[categoriaDe(g.producto)] || 'Otros';
+  if (g.producto) return infoCategoria(categoriaDe(g.producto)).grupo;
   return 'Verduras';
 }
 
@@ -686,7 +684,7 @@ function renderProductores() {
       <label>Nota <input id="prod-obs" autocomplete="off" placeholder="hasta el miércoles, variedad…"></label>
       <button type="button" class="btn" id="btnAgregarProductor">Agregar</button>
       <datalist id="dl-productores">${nombres.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-      <datalist id="dl-prod-catalogo">${db.productos.filter(p => p.activo !== false && categoriaDe(p) !== 'bolsón')
+      <datalist id="dl-prod-catalogo">${db.productos.filter(p => p.activo !== false && tipoDeCategoria(categoriaDe(p)) !== 'bolson')
         .map(p => `<option value="${esc(p.nombre)}">`).join('')}</datalist>
     </details>`;
 

@@ -34,6 +34,16 @@ const LISTAS_DEFAULT = [
   { clave: 'verduleria', nombre: 'Verdulerías', ajuste: -20 }
 ];
 
+/* Las categorías de arranque (22/12). Cada establecimiento define las suyas en
+   Ajustes; manda la hoja "categorias". El tipo dice cómo se la trata: ver
+   TIPOS_CATEGORIA en categorias.js. Iguales a CATEGORIAS_DEFAULT de Code.gs. */
+const CATEGORIAS_DEFAULT = [
+  { nombre: 'hortaliza', tipo: 'verdura' }, { nombre: 'fruta', tipo: 'fruta' },
+  { nombre: 'congelado', tipo: 'congelado' }, { nombre: 'elaborado', tipo: 'elaborado' },
+  { nombre: 'bioinsumo', tipo: 'unidad' }, { nombre: 'animal', tipo: 'unidad' },
+  { nombre: 'bolsón', tipo: 'bolson' }, { nombre: 'otro', tipo: 'otro' }
+];
+
 let db = load();
 
 function estadoInicial() {
@@ -71,6 +81,7 @@ function estadoInicial() {
        llegan: { cuando, hasta }. null = el servidor todavía no lo dice. */
     horasAl: null,
     listas: structuredClone(LISTAS_DEFAULT),
+    categorias: structuredClone(CATEGORIAS_DEFAULT),
     // tumbas {id, mod}: propagan las eliminaciones entre dispositivos
     borrados: [],
     conceptos: structuredClone(CONCEPTOS_DEFAULT),
@@ -103,6 +114,7 @@ function normalizar(d) {
   d.conceptos = d.conceptos || base.conceptos;
   d.conceptosNuevos = d.conceptosNuevos || { ingresos: [], egresos: [] };
   d.listas = (d.listas && d.listas.length) ? d.listas : base.listas;
+  d.categorias = (d.categorias && d.categorias.length) ? d.categorias : base.categorias;
   // "pagada" fue el nombre viejo del estado de una deuda saldada
   d.deudas.forEach(x => { if (x.estado === 'pagada') x.estado = 'saldada'; });
   return d;

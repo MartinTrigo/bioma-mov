@@ -87,6 +87,7 @@ js/acceso.js        la credencial de este teléfono y el permiso (21/12)
 js/sincro.js        sincronización con la planilla
 js/movimientos.js   egresos (los ingresos se cargan desde Ventas)
 js/deudas.js        deudas
+js/categorias.js    las categorías de productos y su editor en Ajustes (22/12)
 js/productos.js     catálogo y precios
 js/ventas.js        ventas por producto y punto de venta
 js/ventas-importar.js  importar la descarga de la tienda virtual
@@ -301,12 +302,35 @@ Es la que se comparte y se descarga.
 - `publico` necesita el script en API 10: contra uno anterior el campo no se
   deja editar, porque la sincronización lo borraría.
 - **La hoja `productos` va agrupada por categoría** (esquema v15, 28/11): en
-  el orden de `CATEGORIAS` y por nombre dentro de cada una, con un color por
+  el orden de la hoja `categorias` y por nombre dentro de cada una, con un color por
   categoría (formato condicional, `formatoCategorias_`) y los inactivos en
   gris. Sin filas de título: el script las leería como productos. Las
   columnas no se mueven nunca (se leen por posición). Se reordena cuando la
   app cambia un producto, o a mano con el menú **AMA → Ordenar productos por
   categoría** de la planilla. A la app el orden no le importa.
+
+## Categorías de productos: las define cada establecimiento (22/12, API 17)
+
+Pedido de Martín: las ocho venían de la planilla de Bioma y otro proyecto
+tendría otras.
+
+- Viven en la hoja **`categorias`** de bioma-db (nombre · qué es), en el orden
+  en que se muestran. Se editan en **Ajustes → Categorías de productos** (solo
+  Administración). Las de siempre quedaron de arranque (`CATEGORIAS_DEFAULT`,
+  igual en `db.js` y `Code.gs`).
+- **El nombre es libre; el código mira el tipo** (`tipoDeCategoria`,
+  `TIPOS_CATEGORIA`): verdura, fruta, congelado, elaborado, plantin, unidad,
+  bolson, otro. De ahí sale si se pesa, el grupo en Stock y Oferta, la columna
+  y si es bolsón. **Nunca comparar con el nombre** ('hortaliza', 'bolsón').
+- Se guarda con la acción `categorias`, aparte de la sincronización: manda
+  cómo estaban (`antes`; si otro las cambió, se rechaza) y `pasar` (a cuál van
+  los productos de una renombrada o sacada). Una con productos no se saca sin
+  destino. El `mod` del producto sube **de a uno**, para no pisar un precio
+  cambiado sin señal en otro teléfono.
+- Un producto con una categoría que no está en la lista se ve igual, al final;
+  el editor ofrece pasarlo o agregarla.
+- **AMA Producción lee la misma hoja** (`productosParaStock`) para saber qué es
+  Elaborado, Fruta o Plantines en su Stock. Se define una vez, acá.
 
 ## El esquema de la planilla
 
