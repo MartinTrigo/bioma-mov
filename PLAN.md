@@ -8,6 +8,36 @@ y **qué depende de qué**.
 
 # Lo próximo · al 20/12/2026 (tarde)
 
+## Temporadas, aportes y reparto de pagos (22/12) — en curso
+
+Pedido de Martín: que cada establecimiento vea cómo le fue en la temporada
+anterior, y que se sepa qué se debe y qué porcentaje aportó cada uno.
+
+1. **Planilla «Bioma · Temporadas, aportes y préstamos»** en AMA — Datos: HECHA
+   el 22/12, copiada y ordenada desde los registros de Tica 2025-26. Tiene una
+   hoja **Dudas**: se resuelven con Martín **antes de publicar nada en la app**.
+2. **Pestaña Temporadas** (Contabilidad): resultado de cada temporada, deuda de
+   horas que quedó, ranking de horas y de aportes con su %.
+3. **Repartir plata**, en Pagos: un casillero para la cifra y cuánto le toca a
+   cada uno. Nunca más de lo que se le debe; lo que sobra va a los demás.
+4. **Que lo vean todos:** informe descargable o enlace. **No va a Cuentas de AMA
+   Producción por ahora.**
+
+Decisiones de Martín (22/12), no volver a discutirlas:
+
+- **Los pagos de una temporada se reparten con el % de horas (o el capital
+  invertido) de ESA temporada.** Los totales de todas las temporadas son solo
+  informativos, para el largo plazo.
+- La deuda de la temporada pasada es la fila final «falta cobrar» de los
+  registros de Tica. Va aparte, sin mezclarse con el % de esta temporada.
+- Los bienes que ya había son **aporte al proyecto común, no deuda**: se
+  registra quién puso qué y qué porcentaje es.
+- Lo que un socio puso y ya se le devolvió se muestra como devuelto.
+- Bioma 2025-26 es otra contabilidad y está saldada.
+- Los gastos de esta temporada se financiaron con **préstamos que hay que
+  devolver**. Entraron en Ingresos como «Prestamos» pero **no están en Deudas**,
+  así que la app dice que no debemos nada: cargarlos cuando Martín confirme.
+
 ## Horas mes a mes y solapas al ancho (22/12, bioma-v63 y v64)
 
 Publicado; detalle en `CLAUDE.md`. **Pendiente de Martín:** pegar
