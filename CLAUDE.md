@@ -614,7 +614,8 @@ el mes, y cómo se mueven las horas en la temporada. Está en Resumen.
   reabrir la app cuentan todos. Pagos y los saldos no lo miran nunca.
 - **Temporadas pasadas**: hoja opcional **«horas anteriores»** de bioma-db (mes
   como TEXTO, trabajador, horas, [área], [actividad]), API 18. Solo sirve para
-  comparar: **no entra en ninguna cuenta de plata**. Tiene cargada la 2025-26,
+  comparar: **no entra en ninguna cuenta de plata**. Tiene cargada la 2025-26
+  completa (socios y, desde el 23/12, también los trabajadores),
   sin área ni actividad, así que con un filtro puesto no se compara.
 - ⚠️ **Al abrir la planilla de registro de una temporada nueva**, `horas` se
   reescribe entera y la temporada que termina se pierde de bioma-db. **Antes,
