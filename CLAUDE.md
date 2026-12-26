@@ -265,7 +265,10 @@ No volver a discutirlas salvo que el usuario las reabra (detalle en `PLAN.md`):
   Bariloche **+60**, verdulerías **−10** (19/12, decisión de Martín; en
   PRECIOS era −30). Cebolla verdeo quedó fijada a propósito en $3.938. Lo que en PRECIOS no seguía esa
   regla quedó **fijado**: comarca de la fruta (+30), y comarca y Bariloche de
-  congelados (+25/+35) y elaborados (sobre el precio del proveedor).
+  elaborados (sobre el precio del proveedor). **Congelados** (26/12, decisión
+  de Martín): comarca **+35**, automática (celda vacía), y Bariloche **+50**,
+  fijada a mano porque la lista general es +60: si cambia el precio de chacra
+  de un congelado, hay que recalcular su Bariloche.
 - El precio de chacra puede tener decimales (5312,5): PRECIOS lo deriva del
   de Bariloche, y redondearlo haría que el porcentaje no diera exacto.
 - **Vista «Planilla»** (la que se abre por defecto): todas las listas lado a
