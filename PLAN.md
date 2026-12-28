@@ -8,7 +8,7 @@ y **qué depende de qué**.
 
 # Lo próximo · al 20/12/2026 (tarde)
 
-## Rentabilidad por punto de venta (28/12, bioma-v66 y v67) — HECHO
+## Rentabilidad por punto de venta (28/12, bioma-v66 a v68) — HECHO
 
 Detalle en `CLAUDE.md`. **No necesita Nueva versión del script.** Falta:
 

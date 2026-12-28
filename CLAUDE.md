@@ -663,8 +663,9 @@ Pestaña **Puntos** (Contabilidad). Sin cambios en el script.
 - Se guarda en `db.oferta`, semana inventada `9999-12-30` (`SEMANA_CANALES`),
   una fila por canal, el detalle en `obs`. Quitar uno es `unidad: quitado`, sin
   tumba. **Los montos nunca van en el código** (repo público).
-- **Supone que todo se vendió con el recargo de la lista.** Un descuento hace
-  que la mercadería cueste más de lo que dice.
+- **Recargo real** (v68, columna `precio` de la fila): el de la lista es el de la
+  verdura; elaborados y huevos suman menos. Vacío = el de la lista. Se saca de
+  una planilla de cosecha: lo vendido a precio de lista ÷ lo mismo a precio chacra.
 - **¿Alcanza para la chacra?** es otra pregunta: los egresos y las horas de
   toda la temporada. El costo de la chacra no se reparte entre los puntos.
 - **Control** (plegado, opcional): margen según los egresos marcados. La marca

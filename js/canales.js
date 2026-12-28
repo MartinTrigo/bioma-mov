@@ -9,13 +9,15 @@
 
    Si da cero o más, el canal devolvió el precio chacra completo. No hace
    falta clasificar compras una por una ni el detalle de productos: alcanza
-   con lo vendido. Supone que todo se vendió con el recargo de la lista.
+   con lo vendido. El recargo es el de la lista, salvo que se cargue el REAL:
+   los elaborados y los huevos suman bastante menos que la verdura, así que
+   lo que se vende mezclado rinde menos de lo que dice la lista.
 
    Un canal junta los puntos que comparten el viaje: el flete a Bariloche es
    uno, vayan uno o tres nodos. Se guarda en db.oferta, en una semana que no
    existe (SEMANA_CANALES), como los puntos de js/puntos.js: así viaja sin
    otra versión del script. punto = nombre, lista = lista de precios,
-   cantidad = comisión %, obs = «puntos: A + B | Flete=100 | Tienda=50/mes»,
+   cantidad = comisión %, precio = recargo real % (vacío = el de la lista), obs = «puntos: A + B | Flete=100 | Tienda=50/mes»,
    unidad = «canal» («quitado» si se sacó). Los montos NUNCA van en el código:
    el repositorio es público.
    ============================================================ */
@@ -26,6 +28,7 @@ function canalDeFila(x) {
   const [puntos, ...costos] = String(x.obs || '').split(' | ');
   return {
     id: x.id, nombre: x.punto, lista: x.lista || 'chacra', comision: num(x.cantidad),
+    recargo: x.precio === '' || x.precio == null ? '' : num(x.precio),
     puntos: puntos.replace(/^puntos:\s*/, '').split(' + ').map(s => s.trim()).filter(Boolean),
     costos: costos.map(c => {
       const i = c.lastIndexOf('='), v = c.slice(i + 1);
@@ -62,18 +65,20 @@ function guardarCanal(c, quitado) {
   let x = db.oferta.find(f => f.id === c.id);
   if (!x) { x = { id: c.id, semana: SEMANA_CANALES }; db.oferta.push(x); }
   Object.assign(x, { punto: sinSeparadores(c.nombre), producto: '', cantidad: num(c.comision), unidad: quitado ? 'quitado' : 'canal',
-    precio: '', lista: c.lista, obs: obsDeCanal(c), mod: Date.now() });
+    precio: c.recargo === '' || c.recargo == null ? '' : num(c.recargo), lista: c.lista, obs: obsDeCanal(c), mod: Date.now() });
   save();
   sincronizarPronto();
 }
 
 /* ================= La cuenta ================= */
-const recargoDe = lista => num((db.listas.find(l => l.clave === lista) || {}).ajuste) / 100;
+const recargoDeLista = lista => num((db.listas.find(l => l.clave === lista) || {}).ajuste);
+const conRecargoReal = c => c.recargo !== '' && c.recargo != null;
+const recargoDe = c => (conRecargoReal(c) ? num(c.recargo) : recargoDeLista(c.lista)) / 100;
 
 function cuentaCanal(c, periodo) {
   const cae = filtroDePeriodo(periodo);
   const suyos = new Set(c.puntos.map(clave));
-  const rec = recargoDe(c.lista), com = num(c.comision) / 100;
+  const rec = recargoDe(c), com = num(c.comision) / 100;
   const salidas = {}, porMes = {}, puntos = {};
   db.movimientos.forEach(m => {
     if (!esVenta(m) || !num(m.monto) || !suyos.has(clave(m.concepto))) return;
@@ -117,7 +122,7 @@ function canalHTML(c, periodo) {
   const lista = db.listas.find(l => l.clave === c.lista) || { nombre: 'Chacra', ajuste: 0 };
   const cab = `<div class="resumen-selector"><h3>${esc(c.nombre)}</h3>
       <button type="button" class="btn-mini" data-canal-editar="${esc(c.id)}">${r.completo ? 'Editar costos' : 'Poner los costos'}</button></div>
-    <p class="hint">${c.puntos.length ? esc(c.puntos.join(' · ')) : 'Sin puntos elegidos'} · lista ${esc(lista.nombre)} (${num(lista.ajuste) >= 0 ? '+' : '−'}${Math.abs(num(lista.ajuste))}%)</p>`;
+    <p class="hint">${c.puntos.length ? esc(c.puntos.join(' · ')) : 'Sin puntos elegidos'} · lista ${esc(lista.nombre)} (${num(lista.ajuste) >= 0 ? '+' : '−'}${Math.abs(num(lista.ajuste))}%)${conRecargoReal(c) ? ` · recargo real <b>${num(c.recargo).toLocaleString('es-AR')}%</b>` : ''}</p>`;
   if (!r.completo) return `<div class="card">${cab}<p class="empty">Cargá una vez cuánto cuesta cada salida y se calcula solo.</p></div>`;
   if (!n) return `<div class="card">${cab}<p class="empty">Sin ventas en este período</p></div>`;
   const fila = (t, v, clase = '') => `<div class="${clase}"><span>${t}</span><b class="${v < 0 ? 'neg' : ''}">${plataRt(v)}</b></div>`;
@@ -153,6 +158,9 @@ function editorCanalHTML(c) {
         `<option value="${esc(l.clave)}" ${l.clave === c.lista ? 'selected' : ''}>${esc(l.nombre)}</option>`).join('')}</select></label>
       <label>Comisión (%) <input type="number" inputmode="decimal" step="any" min="0" data-canal="comision" value="${c.comision || ''}" placeholder="0"></label>
     </div>
+    <label>Recargo real sobre precio chacra (%)
+      <input type="number" inputmode="decimal" step="any" data-canal="recargo" value="${conRecargoReal(c) ? c.recargo : ''}" placeholder="vacío = el de la lista"></label>
+    <p class="hint">Los elaborados y los huevos suman menos que la verdura. Si se venden juntos, poné el promedio.</p>
     <p class="hint">Qué puntos van en la misma salida:</p>
     <div class="rt-chips">${puntosParaAsignar().map(p => {
       const si = c.puntos.some(x => clave(x) === clave(p.nombre));
@@ -204,7 +212,8 @@ $('#rentab-contenido').addEventListener('click', e => {
 $('#rentab-contenido').addEventListener('input', e => {
   const d = e.target.dataset;
   if (!canalEditando) return;
-  if (d.canal) canalEditando[d.canal] = d.canal === 'comision' ? num(e.target.value) : e.target.value;
+  if (d.canal) canalEditando[d.canal] = d.canal === 'comision' ? num(e.target.value)
+    : d.canal === 'recargo' && e.target.value.trim() ? num(e.target.value) : e.target.value.trimStart();
   else if (d.costo) {
     canalEditando.costos[d.costo][d.campo] = d.campo === 'mes' ? !!e.target.value
       : d.campo === 'monto' ? num(e.target.value) : e.target.value;
