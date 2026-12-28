@@ -65,6 +65,8 @@ function mostrarPersona() {
   $('#label-persona').classList.toggle('hidden', !pidePersona(f.concepto.value));
   // Medio y "hasta qué día cubre": solo para sueldos (hoja "pagos").
   $('#datos-pago').classList.toggle('hidden', !sueldo);
+  // Un sueldo no es de un punto de venta: el trabajo se cuenta por las horas.
+  $('#egreso-puntos-caja').classList.toggle('hidden', sueldo);
   // Sueldos: lista de quienes tienen horas. Honorarios: texto libre, porque
   // es alguien de afuera y sugerirle "Tomi" sería empujar al error.
   f.trabajador.classList.toggle('hidden', !sueldo);
@@ -112,7 +114,8 @@ $('#form-egreso select[name=concepto]').addEventListener('change', mostrarPerson
       fecha: f.fecha.value,
       concepto: f.concepto.value,
       monto: num(f.monto.value),
-      obs: f.obs.value.trim(),
+      // De qué punto de venta es, si se dijo (js/rentabilidad.js)
+      obs: esSueldo ? f.obs.value.trim() : obsConMarca(f.obs.value, pvTildado.get('nuevo') || null),
       persona: esSueldo ? f.trabajador.value
         : pidePersona(f.concepto.value) ? f.persona.value.trim() : '',
       medio: esSueldo ? f.medio.value : '',
@@ -126,6 +129,8 @@ $('#form-egreso select[name=concepto]').addEventListener('change', mostrarPerson
     f.trabajador.value = '';
     f.medio.value = '';
     f.periodo.value = '';
+    pvTildado.delete('nuevo');
+    pintarPuntosEgreso();
     renderLista(tipo);
     toast(tipo === 'ingreso' ? 'Ingreso registrado ✓' : 'Egreso registrado ✓');
     sincronizar(true);
@@ -155,7 +160,8 @@ function renderLista(tipo) {
           m.persona ? ' · ' + esc(m.persona) : ''}${
           m.medio ? ' · ' + esc(m.medio.toLowerCase()) : ''}${
           m.periodo ? ' · horas hasta ' + fmtFecha(m.periodo) : ''}${
-          m.obs ? ' · ' + esc(m.obs) : ''}</div>
+          obsSinMarca(m.obs) ? ' · ' + esc(obsSinMarca(m.obs)) : ''}${
+          puntosDeEgreso(m) ? ' · para ' + esc(nombresPV(puntosDeEgreso(m))) : ''}</div>
       </div>
       <span class="mov-monto ${tipo === 'ingreso' ? 'monto-in' : 'monto-out'}">${tipo === 'ingreso' ? '+' : '−'}${fmt(m.monto)}</span>
       <button class="mov-del" title="Eliminar">✕</button>`;

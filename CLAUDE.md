@@ -106,6 +106,7 @@ js/pagos.js         pestaña Pagos: la cuenta de cada trabajador y registrar
 js/horas.js         Resumen: falta pagar del mes y horas mes a mes (22/12)
 js/temporadas.js    pestaña Temporadas: cierres, deuda vieja, aportes (22/12)
 js/reparto.js       Pagos: «Repartir un pago» (22/12)
+js/rentabilidad.js  pestaña Puntos: qué deja cada punto de venta (28/12)
 js/acomodar.js      reparte las tarjetas de Resumen en columnas (22/12)
 js/respaldo.js      exportar / importar
 js/equipo.js        Ajustes → Acceso y la pantalla Equipo (21/12)
@@ -141,7 +142,7 @@ abre Ajustes: apariencia, sincronización y respaldo). **Debajo, un botón despl
 con las dos áreas de trabajo (19/12)**, cada una con su ícono y su color
 (`--area-conta` ámbar, el de la marca, y `--area-ventas` verde; la barra de abajo toma el del
 área elegida vía `data-area` en `<html>`): **Contabilidad** (Ingresos —la pestaña de ventas—, Egresos,
-Pagos, Deudas, Proyección, Resumen, Temporadas) **y Ventas** (Productos, Stock, Oferta).
+Pagos, Deudas, Proyección, Resumen, Puntos, Temporadas) **y Ventas** (Productos, Stock, Oferta).
 La barra de abajo muestra solo las pestañas del área elegida (`data-area` en
 cada botón, `elegirArea` en `app.js`); cada área recuerda su última pestaña
 (`bioma-area-tab-…`) y el área queda guardada (`bioma-area`). Una pestaña
@@ -644,6 +645,29 @@ el mes, y cómo se mueven las horas en la temporada. Está en Resumen.
 - Los bienes que ya tenían los socios son aporte, no deuda. Los préstamos salen
   de Deudas (concepto que empieza con «préstamo»).
 - No va a Cuentas de AMA Producción por ahora.
+
+## Rentabilidad por punto de venta (28/12, `js/rentabilidad.js`)
+
+Pestaña **Puntos** (Contabilidad). Sin cambios en el script.
+
+- **Margen de un punto = lo que vendió − los egresos marcados como suyos**
+  (comisión, flete, atención, compras a productores). No es ganancia: con eso
+  se paga la producción. Un punto sin egresos marcados no muestra porcentaje.
+- **El costo de la chacra no se reparte entre los puntos**: repartirlo según lo
+  vendido no dice nada de ninguno. Va entero en «¿Alcanza para la chacra?»,
+  con el trabajo por horas devengadas (no por sueldos pagados).
+- **De qué punto es un egreso va en sus observaciones**: `[pv: A + B]`, o
+  `[pv: chacra]` si no es de ninguno. Leer y escribir siempre con
+  `puntosDeEgreso`, `obsSinMarca` y `obsConMarca`. Si es de varios, se reparte
+  según lo que vendió cada uno ese mes (`partesDeEgreso`).
+- **La app sugiere por el nombre y nunca asigna sola.** Sin asignar se
+  pregunta solo por lo que se gasta para vender (`COSTO_DE_VENTA`); «Ver
+  todos» deja marcar cualquiera. Mientras falte algo, la pantalla dice que
+  los márgenes son provisorios y cuánto falta.
+- Lo que no es venta (`NO_ES_VENTA`, saldo inicial) y lo que no es costo
+  (`NO_ES_COSTO`: devolver un préstamo) queda afuera.
+- **No usa el detalle de `ventas`**: casi todo está cargado como «1 bolsón» por
+  el total. Con el detalle real se podría separar lo propio de lo revendido.
 
 ## Cada solapa a su ancho (22/12)
 

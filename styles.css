@@ -1097,6 +1097,31 @@ input:focus, select:focus { border-color: var(--marca); }
 .rep-pagar { flex: none; font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--sobre-color); background: var(--marca);
   border: 0; border-radius: 8px; padding: 8px 12px; margin-right: 8px; cursor: pointer; }
 
+/* ===== Rentabilidad por punto de venta (28/12) ===== */
+.rt-titulo { padding-bottom: 4px; }
+.rt-punto { border-top: 1px solid var(--linea); }
+.rt-punto summary { list-style: none; cursor: pointer; padding: 10px 0; }
+.rt-punto summary::-webkit-details-marker { display: none; }
+.rt-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.rt-cab .mov-detalle { display: block; }
+.rt-margen { font-weight: 700; text-align: right; white-space: nowrap; }
+.rt-margen small { display: block; font-weight: 400; color: var(--gris); }
+.rt-margen.neg, .rt-detalle .neg { color: var(--neg); }
+.rt-barra { display: flex; height: 12px; margin: 6px 0 4px; border-radius: 6px; overflow: hidden; background: var(--crema); }
+.rt-barra i { display: block; }
+.rt-barra .ok, .rt-leyenda .ok { background: var(--pos); }
+.rt-barra .costo, .rt-leyenda .costo { background: var(--tierra-claro); }
+.rt-barra .nose, .rt-leyenda .nose { background: var(--gris-claro); }
+.rt-leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .76rem; color: var(--gris); margin-bottom: 8px; }
+.rt-leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+.rt-detalle { padding-bottom: 10px; font-size: .86rem; }
+.rt-detalle > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.rt-detalle small { color: var(--gris); font-weight: 400; }
+.rt-detalle .rt-total { border-top: 1px solid var(--linea); margin-top: 4px; padding-top: 7px; font-weight: 700; }
+.rt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.rt-chips .of-chip { padding: 5px 10px; font-size: .78rem; }
+.mov-list li.rt-egreso { display: block; }
+
 /* ===== Cada solapa a su ancho (22/12) =====
    En el teléfono todo sigue en una columna. Desde 900 px cada pestaña reparte
    sus bloques en vez de dejar una tira angosta en el medio. El tope de ancho
@@ -1147,6 +1172,11 @@ input:focus, select:focus { border-color: var(--marca); }
   #temporadas-contenido { columns: 2; column-gap: 14px; }
   #temporadas-contenido > .card { break-inside: avoid; }
   #card-reparto form { max-width: 640px; }
+
+  /* Los puntos a la izquierda; a la derecha la cuenta general y lo que falta. */
+  #rentab-contenido { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 14px; align-items: start; }
+  #rentab-contenido > .card { grid-column: 2; }
+  #rentab-contenido > .card:first-child { grid-column: 1; grid-row: 1 / -1; }
 
   .en-columnas { display: none; column-gap: 14px; grid-auto-rows: 1px; align-items: start; }
   .en-columnas.active { display: grid; }

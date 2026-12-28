@@ -97,6 +97,11 @@
       <label>Observaciones
         <input type="text" name="obs" placeholder="detalle (opcional)">
       </label>
+      <!-- De qué punto de venta es el gasto (28/12): js/rentabilidad.js. -->
+      <div id="egreso-puntos-caja">
+        <p class="hint">¿Es un gasto para vender en algún punto? (opcional; pueden ser varios)</p>
+        <div id="egreso-puntos"></div>
+      </div>
       <button type="submit" class="btn btn-out">Registrar egreso</button>
     </form>
     <div class="list-head">
@@ -298,6 +303,17 @@
     </div>
   </section>
 
+  <!-- ============ TAB: RENTABILIDAD POR PUNTO DE VENTA (28/12) ============ -->
+  <section id="tab-rentab" class="tab">
+    <div class="card rt-titulo">
+      <div class="resumen-selector">
+        <h2>Puntos de venta</h2>
+        <select id="rentab-periodo" aria-label="Período"></select>
+      </div>
+    </div>
+    <div id="rentab-contenido"></div>
+  </section>
+
   <!-- ============ TAB: TEMPORADAS (22/12) ============ -->
   <section id="tab-temporadas" class="tab">
     <div id="temporadas-contenido"></div>
@@ -389,6 +405,7 @@
   <button data-tab="deuda" data-area="contabilidad"><span class="t-ico">✦</span>Deudas</button>
   <button data-tab="proyeccion" data-area="contabilidad"><span class="t-ico">↗</span>Proyección</button>
   <button data-tab="resumen" data-area="contabilidad"><span class="t-ico">≡</span>Resumen</button>
+  <button data-tab="rentab" data-area="contabilidad"><span class="t-ico">◎</span>Puntos</button>
   <button data-tab="temporadas" data-area="contabilidad"><span class="t-ico">◷</span>Temporadas</button>
   <button data-tab="producto" data-area="ventas"><span class="t-ico">☘</span>Productos</button>
   <button data-tab="semana" data-area="ventas"><span class="t-ico">▦</span>Stock</button>
@@ -541,6 +558,7 @@
 <script src="js/horas.js"></script>
 <script src="js/temporadas.js"></script>
 <script src="js/reparto.js"></script>
+<script src="js/rentabilidad.js"></script>
 <script src="js/acomodar.js"></script>
 <script src="js/respaldo.js"></script>
 <script src="js/equipo.js"></script>

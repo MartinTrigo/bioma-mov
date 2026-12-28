@@ -17,7 +17,8 @@ const AL_ENTRAR = {
   producto: () => renderProductos(),
   venta: () => renderUltimasVentas(),
   pagos: () => renderPagos(),
-  temporadas: () => renderTemporadas()
+  temporadas: () => renderTemporadas(),
+  rentab: () => renderRentabilidad()
 };
 
 document.querySelectorAll('.tabbar button').forEach(btn => {
@@ -116,6 +117,7 @@ function initAll() {
   renderResumen();
   renderPagos();
   renderTemporadas();
+  renderRentabilidad();
   actualizarSyncInfo();
 }
 
