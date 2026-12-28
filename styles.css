@@ -1121,6 +1121,19 @@ input:focus, select:focus { border-color: var(--marca); }
 .rt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .rt-chips .of-chip { padding: 5px 10px; font-size: .78rem; }
 .mov-list li.rt-egreso { display: block; }
+.rt-veredicto { font-size: .92rem; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px; background: var(--crema); border-left: 4px solid var(--pos); }
+.rt-veredicto.bien b { color: var(--pos); }
+.rt-veredicto.mal { border-color: var(--neg); background: var(--neg-suave); }
+.rt-veredicto.mal b { color: var(--neg); }
+.rt-costo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.1fr) auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+.rt-costo input, .rt-costo select { margin: 0; padding: 9px 8px; font-size: .85rem; min-width: 0; width: 100%; }
+.rt-punto summary .mov-detalle { white-space: normal; }
+.rt-detalle > div > b { white-space: nowrap; }
+@media (max-width: 480px) {
+  .rt-costo { grid-template-columns: 1fr 1fr auto; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
+  .rt-costo input[type=text] { grid-column: 1 / -1; }
+}
+.rt-control > .card { box-shadow: none; padding: 12px 0 0; margin: 0; border-top: 1px solid var(--linea); border-radius: 0; }
 
 /* ===== Cada solapa a su ancho (22/12) =====
    En el teléfono todo sigue en una columna. Desde 900 px cada pestaña reparte
@@ -1173,10 +1186,8 @@ input:focus, select:focus { border-color: var(--marca); }
   #temporadas-contenido > .card { break-inside: avoid; }
   #card-reparto form { max-width: 640px; }
 
-  /* Los puntos a la izquierda; a la derecha la cuenta general y lo que falta. */
-  #rentab-contenido { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 14px; align-items: start; }
-  #rentab-contenido > .card { grid-column: 2; }
-  #rentab-contenido > .card:first-child { grid-column: 1; grid-row: 1 / -1; }
+  /* Los canales a la izquierda; a la derecha la cuenta general y el control. */
+  #rentab-contenido { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; align-items: start; }
 
   .en-columnas { display: none; column-gap: 14px; grid-auto-rows: 1px; align-items: start; }
   .en-columnas.active { display: grid; }

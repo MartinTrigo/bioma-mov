@@ -106,7 +106,8 @@ js/pagos.js         pestaña Pagos: la cuenta de cada trabajador y registrar
 js/horas.js         Resumen: falta pagar del mes y horas mes a mes (22/12)
 js/temporadas.js    pestaña Temporadas: cierres, deuda vieja, aportes (22/12)
 js/reparto.js       Pagos: «Repartir un pago» (22/12)
-js/rentabilidad.js  pestaña Puntos: qué deja cada punto de venta (28/12)
+js/rentabilidad.js  pestaña Puntos: el dibujo y el control por egresos (28/12)
+js/canales.js       pestaña Puntos: la guía de costos de cada canal (28/12)
 js/acomodar.js      reparte las tarjetas de Resumen en columnas (22/12)
 js/respaldo.js      exportar / importar
 js/equipo.js        Ajustes → Acceso y la pantalla Equipo (21/12)
@@ -646,28 +647,32 @@ el mes, y cómo se mueven las horas en la temporada. Está en Resumen.
   de Deudas (concepto que empieza con «préstamo»).
 - No va a Cuentas de AMA Producción por ahora.
 
-## Rentabilidad por punto de venta (28/12, `js/rentabilidad.js`)
+## Rentabilidad por punto de venta (28/12, `js/canales.js` y `js/rentabilidad.js`)
 
 Pestaña **Puntos** (Contabilidad). Sin cambios en el script.
 
-- **Margen de un punto = lo que vendió − los egresos marcados como suyos**
-  (comisión, flete, atención, compras a productores). No es ganancia: con eso
-  se paga la producción. Un punto sin egresos marcados no muestra porcentaje.
-- **El costo de la chacra no se reparte entre los puntos**: repartirlo según lo
-  vendido no dice nada de ninguno. Va entero en «¿Alcanza para la chacra?»,
-  con el trabajo por horas devengadas (no por sueldos pagados).
-- **De qué punto es un egreso va en sus observaciones**: `[pv: A + B]`, o
-  `[pv: chacra]` si no es de ninguno. Leer y escribir siempre con
-  `puntosDeEgreso`, `obsSinMarca` y `obsConMarca`. Si es de varios, se reparte
-  según lo que vendió cada uno ese mes (`partesDeEgreso`).
-- **La app sugiere por el nombre y nunca asigna sola.** Sin asignar se
-  pregunta solo por lo que se gasta para vender (`COSTO_DE_VENTA`); «Ver
-  todos» deja marcar cualquiera. Mientras falte algo, la pantalla dice que
-  los márgenes son provisorios y cuánto falta.
+- **La guía por canal es lo principal** (idea de Martín, reemplaza a clasificar
+  egreso por egreso, que era mucho trabajo): `queda = vendido − mercadería a
+  precio chacra − comisión − costos de la salida`. La mercadería sale de lo
+  vendido ÷ (1 + recargo de la lista), propia o de otros productores. Cero o
+  más = el canal devolvió el precio chacra completo. No usa el detalle de
+  `ventas`, que casi siempre es «1 bolsón» por el total.
+- **Un canal junta los puntos que comparten el viaje** (el flete a Bariloche es
+  uno para todos los nodos). Una **salida** es una fecha con ventas. Los costos
+  van por salida o por mes (se reparte entre las salidas del mes).
+- Se guarda en `db.oferta`, semana inventada `9999-12-30` (`SEMANA_CANALES`),
+  una fila por canal, el detalle en `obs`. Quitar uno es `unidad: quitado`, sin
+  tumba. **Los montos nunca van en el código** (repo público).
+- **Supone que todo se vendió con el recargo de la lista.** Un descuento hace
+  que la mercadería cueste más de lo que dice.
+- **¿Alcanza para la chacra?** es otra pregunta: los egresos y las horas de
+  toda la temporada. El costo de la chacra no se reparte entre los puntos.
+- **Control** (plegado, opcional): margen según los egresos marcados. La marca
+  va en las observaciones del egreso, `[pv: A + B]` o `[pv: chacra]`; leer y
+  escribir con `puntosDeEgreso`, `obsSinMarca`, `obsConMarca`. La app sugiere
+  por el nombre y nunca asigna sola.
 - Lo que no es venta (`NO_ES_VENTA`, saldo inicial) y lo que no es costo
   (`NO_ES_COSTO`: devolver un préstamo) queda afuera.
-- **No usa el detalle de `ventas`**: casi todo está cargado como «1 bolsón» por
-  el total. Con el detalle real se podría separar lo propio de lo revendido.
 
 ## Cada solapa a su ancho (22/12)
 

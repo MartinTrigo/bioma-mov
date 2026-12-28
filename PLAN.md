@@ -8,12 +8,11 @@ y **qué depende de qué**.
 
 # Lo próximo · al 20/12/2026 (tarde)
 
-## Rentabilidad por punto de venta (28/12, bioma-v66) — HECHO
+## Rentabilidad por punto de venta (28/12, bioma-v66 y v67) — HECHO
 
 Detalle en `CLAUDE.md`. **No necesita Nueva versión del script.** Falta:
 
-- Asignar los egresos de venta de la temporada (Puntos → «De qué punto es cada
-  egreso»).
+- Cargar los costos de cada canal (Puntos → «Poner los costos»), bioma-v67.
 - Horas de venta por punto: hoy no dicen para cuál fueron. Habría que
   preguntarlo en AMA Producción al cargar Comercialización.
 - Margen por producto: necesita ventas cargadas con sus productos reales.

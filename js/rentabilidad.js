@@ -1,6 +1,9 @@
 /* ============================================================
    Rentabilidad por punto de venta (28/12, pedido de Martín).
 
+   Lo principal es la guía de costos de cada canal (js/canales.js). Lo de
+   acá, armado con los egresos registrados, quedó como control.
+
    Dos preguntas distintas, que no se mezclan:
      1. ¿Qué deja cada punto? Lo que se vendió ahí menos los egresos que
         existen POR ese punto (comisión, flete, atención, lo que se les compró
@@ -243,10 +246,13 @@ function egresoHTML(m, sugerir) {
   </li>`;
 }
 
-function renderRentabilidad() {
+function renderRentabilidad(forzar) {
   pintarPuntosEgreso();
   const cont = $('#rentab-contenido');
   if (!cont) return;
+  // Si llegan datos mientras se escribe en la guía, no se le saca el campo.
+  const activo = document.activeElement;
+  if (forzar !== true && activo && activo.matches('input, select') && cont.contains(activo)) return;
   // Los mismos períodos que Resumen, y arranca en la temporada en curso.
   const sel = $('#rentab-periodo'), antes = sel.value;
   sel.innerHTML = $('#resumen-periodo').innerHTML;
@@ -265,32 +271,32 @@ function renderRentabilidad() {
   const sugeridos = r.pendientes.filter(m => !pvTildado.has(m.id) && sugerir(m).length);
   const fila = (t, v, clase = '') => `<div class="${clase}"><span>${t}</span><b class="${v < 0 ? 'neg' : ''}">${plataRt(v)}</b></div>`;
 
-  cont.innerHTML = `
-    <div class="card">
-      <h3>Qué deja cada punto</h3>
-      <p class="hint">Lo que vendió menos lo que se gastó para vender ahí. Con eso se paga la producción:
-        <b>no es ganancia</b>. Tocá uno para ver sus costos.</p>
-      ${r.pendiente ? `<p class="hint"><span class="alerta">⚠ Provisorio: faltan asignar ${fmt(Math.round(r.pendiente))}</span>
-        (${r.pendientes.length} egresos). Los márgenes van a bajar.</p>` : ''}
-      ${r.puntos.length ? `<div class="rt-leyenda"><span><i class="ok"></i>margen</span><span><i class="costo"></i>costos</span><span><i class="nose"></i>sin costos asignados</span></div>
-        ${r.puntos.map(p => puntoHTML(p, max)).join('')}` : '<p class="empty">Sin ventas en este período</p>'}
-      ${r.noVentas ? `<p class="hint">No se cuentan ${fmt(Math.round(r.noVentas))} que no son ventas (${
-        esc([...r.noVentasDe].join(', '))}).</p>` : ''}
-    </div>
+  const alcanza = `
     <div class="card">
       <h3>¿Alcanza para la chacra?</h3>
       <div class="rt-detalle">
         ${fila('Ventas', r.ventas)}
-        ${fila('Costos de vender, por punto', -r.costos)}
-        ${r.pendiente ? fila('Costos de vender sin asignar', -r.pendiente) : ''}
+        ${fila('Comisiones, fletes, honorarios y compras a productores', -(r.costos + r.pendiente))}
         ${fila('Trabajo (horas, pagadas o no)', -r.trabajo)}
         ${fila('Insumos y otros gastos', -r.gastos)}
         ${fila('Infraestructura y herramientas', -r.inversion)}
         ${fila('Resultado', r.resultado, 'rt-total')}
       </div>
-      <p class="hint">El trabajo de toda la chacra, incluido el de Comercialización, va acá y no en cada punto: las horas no dicen
-        para cuál fueron. La infraestructura se cuenta entera aunque dure varios años. No es el balance de Resumen, que mira
-        la plata que entró y salió: acá no van los préstamos y sí las horas que todavía se deben.</p>
+      <p class="hint">Con los egresos y las horas registrados. La infraestructura se cuenta entera aunque dure varios años.
+        No es el balance de Resumen: acá no van los préstamos y sí las horas que todavía se deben.</p>
+    </div>`;
+
+  // El control, plegado: la guía de cada canal no lo necesita.
+  const control = `
+    <div class="card">
+      <h3>Cada punto, según los egresos</h3>
+      <p class="hint">Lo que vendió menos los egresos marcados como suyos. Tocá uno para ver sus costos.</p>
+      ${r.pendiente ? `<p class="hint"><span class="alerta">⚠ Provisorio: faltan asignar ${fmt(Math.round(r.pendiente))}</span>
+        (${r.pendientes.length} egresos). Estos márgenes van a bajar.</p>` : ''}
+      ${r.puntos.length ? `<div class="rt-leyenda"><span><i class="ok"></i>margen</span><span><i class="costo"></i>costos</span><span><i class="nose"></i>sin costos asignados</span></div>
+        ${r.puntos.map(p => puntoHTML(p, max)).join('')}` : '<p class="empty">Sin ventas en este período</p>'}
+      ${r.noVentas ? `<p class="hint">No se cuentan ${fmt(Math.round(r.noVentas))} que no son ventas (${
+        esc([...r.noVentasDe].join(', '))}).</p>` : ''}
     </div>
     <div class="card">
       <div class="resumen-selector"><h3>De qué punto es cada egreso</h3>
@@ -302,9 +308,17 @@ function renderRentabilidad() {
       ${lista.length ? `<ul class="mov-list rt-lista">${lista.map(m => egresoHTML(m, sugerir)).join('')}</ul>`
         : '<p class="empty">Todo asignado ✓</p>'}
     </div>`;
+
+  cont.innerHTML = `<div class="rt-col">${canalesHTML(sel.value)}</div>
+    <div class="rt-col">${alcanza}
+      <details class="card rt-punto rt-control" data-rt="control" ${pvAbiertos.has('control') ? 'open' : ''}>
+        <summary><b>Control: lo registrado en Egresos ›</b>
+          <span class="mov-detalle">Opcional. Marcar de qué punto fue cada gasto sirve para comparar con la guía.</span></summary>
+        ${control}
+      </details></div>`;
 }
 
-$('#rentab-periodo').addEventListener('change', renderRentabilidad);
+$('#rentab-periodo').addEventListener('change', () => renderRentabilidad(true));
 $('#rentab-contenido').addEventListener('click', e => {
   const chip = e.target.closest('[data-pv-punto]');
   if (chip) {
