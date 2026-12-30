@@ -670,7 +670,8 @@ Pestaña **Puntos** (Contabilidad). Sin cambios en el script.
 - **Control** (plegado, opcional): margen según los egresos marcados. La marca
   va en las observaciones del egreso, `[pv: A + B]` o `[pv: chacra]`; leer y
   escribir con `puntosDeEgreso`, `obsSinMarca`, `obsConMarca`. La app sugiere
-  por el nombre y nunca asigna sola.
+  por el nombre y nunca asigna sola. Se marca solo desde ahí: el selector que
+  tenía el formulario de Egresos se sacó el 30/12 (v68), la guía no lo usa.
 - Lo que no es venta (`NO_ES_VENTA`, saldo inicial) y lo que no es costo
   (`NO_ES_COSTO`: devolver un préstamo) queda afuera.
 

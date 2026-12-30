@@ -151,7 +151,7 @@ function rentabilidad(periodo) {
 }
 
 /* ================= Elegir los puntos de un egreso ================= */
-/* Lo tildado y sin guardar, por egreso ('nuevo' = el formulario de Egresos).
+/* Lo tildado y sin guardar, por egreso.
    Vive afuera del dibujo: al llegar una sincronización no se pierde. */
 const pvTildado = new Map();
 const pvAbiertos = new Set();
@@ -189,19 +189,6 @@ function asignarPuntos(cambios) {
   renderRentabilidad();
   toast(n === 1 ? 'Guardado ✓' : `${n} egresos asignados ✓`);
 }
-
-// El selector del formulario «Nuevo egreso» (movimientos.js lo guarda).
-function pintarPuntosEgreso() {
-  const c = $('#egreso-puntos');
-  if (!c) return;
-  c.innerHTML = chipsPV('nuevo', pvTildado.has('nuevo') ? pvTildado.get('nuevo') : null);
-}
-$('#egreso-puntos').addEventListener('click', e => {
-  const b = e.target.closest('[data-pv-punto]');
-  if (!b) return;
-  pvTildado.set('nuevo', tocarChip(pvTildado.get('nuevo') || null, b.dataset.pvPunto));
-  pintarPuntosEgreso();
-});
 
 /* ================= La pantalla ================= */
 const plataRt = n => (n < 0 && Math.round(n) ? '−' : '') + fmt(Math.abs(Math.round(n)));
@@ -247,7 +234,6 @@ function egresoHTML(m, sugerir) {
 }
 
 function renderRentabilidad(forzar) {
-  pintarPuntosEgreso();
   const cont = $('#rentab-contenido');
   if (!cont) return;
   // Si llegan datos mientras se escribe en la guía, no se le saca el campo.
